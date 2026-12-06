@@ -89,7 +89,7 @@ def main():
             p = s48.run_session(g, im, cols[name], fx_cols, name, blocks, dev, s48.SEEDS, s48.EPOCHS, {})
             all_preds.append(p.assign(batch=batch))
     preds = pd.concat(all_preds, ignore_index=True)
-    w = _module("47_e22_shrink_k.py")
+    _module("47_e22_shrink_k.py")
     rows = pd.read_csv(OUTPUT_DIR / "experiments" / "E22" / "new_rows.csv")
     rows["date"] = pd.to_datetime(rows["date"], utc=True).dt.tz_convert(tz)
     tests = pd.concat([base[s][0] for s, _ in SESSIONS], ignore_index=True)[KEYS + ["p_ref", "p_end"]]

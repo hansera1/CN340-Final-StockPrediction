@@ -11,7 +11,6 @@ import argparse
 import copy
 
 import _setup  # noqa: F401
-import numpy as np
 import pandas as pd
 
 from forecast.config import ROOT, load_experiments, load_rules

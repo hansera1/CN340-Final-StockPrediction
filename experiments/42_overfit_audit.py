@@ -12,7 +12,6 @@ import argparse
 import ast
 import importlib
 import warnings
-from pathlib import Path
 
 import _setup  # noqa: F401
 import numpy as np

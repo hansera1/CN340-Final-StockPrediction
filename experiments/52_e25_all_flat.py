@@ -19,7 +19,6 @@ from joblib import Parallel, delayed
 
 from forecast.config import OUTPUT_DIR, ROOT, load_rules
 from forecast.evaluation.splits import walk_forward_splits
-from forecast.models.nested_tune import MODELS
 
 warnings.filterwarnings("ignore")
 KEYS = ["date", "symbol", "session"]

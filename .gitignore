@@ -15,3 +15,7 @@ node_modules/
 # สไลด์ที่มีราคาจริง (ใช้ส่วนบุคคล ห้ามเผยแพร่)
 docs/slides/*.pptx
 docs/slides/*.pdf
+
+# เครื่องมือในเครื่อง
+.venv/
+.ruff_cache/

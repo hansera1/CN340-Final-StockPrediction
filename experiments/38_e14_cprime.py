@@ -202,7 +202,6 @@ def price_block(d, eq_cols, up_cols, session, te):
     out = test[KEYS].copy()
     out["block"] = str(start_day)[:10]
     m = test["k1"].to_numpy()
-    res = {}
     for name, target, cols, pre_rows, drop in [("eq", "flat_price", eq_cols + [SYM, PM], past, {SYM: 0.0, PM: float(session == "afternoon")}),
                                                ("up", "price_updown", up_cols[session] + [SYM], past[past["session"] == session], {SYM: 0.0})]:
         a, ya = target_rows(pre_rows, target)

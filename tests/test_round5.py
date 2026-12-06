@@ -83,7 +83,6 @@ def test_stage1_features_same_for_cutoffs_1205_to_1215():
 
 def test_draft_evening_equals_morning(tmp_path):
     """A5: ร่างจากข้อมูลที่มี ณ เย็น 29 ต.ค. (ตัดทุกแถวตั้งแต่ 30 ต.ค.) = ผลรันเช้า 30 ต.ค. บนข้อมูลเต็ม ทุกค่า"""
-    import shutil
     rules = load_rules()
     for src in ["settrade", "yfinance"]:
         (tmp_path / src).mkdir()

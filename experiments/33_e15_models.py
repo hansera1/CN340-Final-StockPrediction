@@ -22,11 +22,10 @@ import pandas as pd
 from joblib import Parallel, delayed
 
 from forecast.config import OUTPUT_DIR, ROOT, load_experiments, load_rules
-from forecast.evaluation.metrics import tick_size
 from forecast.evaluation.runner import load_or_build_dataset
 from forecast.evaluation.splits import holdout_split, walk_forward_splits
 from forecast.models.e9 import target_rows
-from forecast.models.nested_tune import MODELS, N_TRIALS, RETUNE_DAYS, build, logloss, proba, rank_features, tune
+from forecast.models.nested_tune import MODELS, RETUNE_DAYS, build, logloss, proba, rank_features, tune
 
 warnings.filterwarnings("ignore")
 

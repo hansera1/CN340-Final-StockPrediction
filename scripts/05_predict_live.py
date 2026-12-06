@@ -2,7 +2,7 @@
 
     python scripts/05_predict_live.py morning
     python scripts/05_predict_live.py afternoon
-    (ทดสอบย้อนหลัง: --date 2026-10-28 --now "2026-10-28 12:15" --no-fetch)
+    (ทดสอบย้อนหลัง: --date 2026-11-13 --now "2026-11-13 12:35" --no-fetch)
     (ซ้อมกับสำเนาข้อมูล: --data-root <โฟลเดอร์ที่มี settrade/ yfinance/> --no-fetch --now ...)
 
 ก่อนทำนายจะดึงข้อมูลให้เอง (ปิดด้วย --no-fetch):

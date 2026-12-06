@@ -94,7 +94,6 @@ def forest_svg(rows, width=640):
 
 
 def data_section(rules):
-    tz = rules["timezone"]
     cv = pd.read_csv(REP / "validate_coarse_vs_1m.csv")
     names = {"open_am": "open แท่งแรกภาคเช้า = ราคาประมูลเปิด", "close_1229": "close แท่งล่าสุด ≤ 12:29",
              "open_pm": "open แท่งแรกภาคบ่าย = ราคาประมูลเปิดบ่าย", "close_1629": "close แท่งล่าสุด ≤ 16:29",
@@ -385,8 +384,6 @@ def method_section(rules):
 
 
 def build_html(rules, title):
-    ev = rules["evaluation"]
-    exps = load_experiments()
     best = summary_row("E0", "baseline")
     e1 = summary_row("E1", "independent")
     return f"""<!doctype html><html lang="th"><head><meta charset="utf-8">

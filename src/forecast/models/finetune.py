@@ -167,7 +167,6 @@ class FineTuneModel:
             for p in g["params"]:
                 p.requires_grad_(True)
         opt = torch.optim.AdamW(groups)
-        base = [g["lr"] for g in groups]
         n_tr = len(y_tr)
         steps_per_epoch = math.ceil(n_tr / self.bs)
         total, warm = self.epochs * steps_per_epoch, self.warmup * steps_per_epoch
