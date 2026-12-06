@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from forecast.config import RAW_DIR
+from forecast.data.io import yfinance_daily
 
 RET_DAYS = [1, 2, 3, 5, 10]
 
@@ -49,8 +50,11 @@ def winsorize_expanding(s, lo=0.01, hi=0.99, min_periods=60):
 
 
 def load_daily(symbol, base=None):
-    """Settrade 1d ต่อด้วย yfinance 1d เฉพาะวันก่อนวันแรกของ Settrade (yfinance 1d ปี 2024 มีวันเสีย)"""
+    """Settrade 1d ต่อด้วย yfinance 1d เฉพาะวันก่อนวันแรกของ Settrade (yfinance 1d ปี 2024 มีวันเสีย)
+    ไม่มีไฟล์ Settrade 1d → yfinance 1d ทั้งช่วง (ตัดวันเสีย) · ไม่มีทั้งสอง → FileNotFoundError"""
     base = base or RAW_DIR
+    if not (base / "settrade" / f"{symbol}_1d.csv").exists():   # เครื่องที่ไม่มีข้อมูล Settrade → yfinance 1d ทั้งช่วง
+        return yfinance_daily(symbol, base)[["timestamp", "open", "high", "low", "close", "volume"]]
     st = pd.read_csv(base / "settrade" / f"{symbol}_1d.csv", parse_dates=["timestamp"])
     parts = [st]
     yf_path = base / "yfinance" / f"{symbol}_1d.csv"

@@ -21,6 +21,7 @@ import pandas as pd
 
 from forecast.config import RAW_DIR, raw_source_dir, session_times, to_local
 from forecast.data.asof import last_close
+from forecast.data.io import yfinance_daily
 from forecast.evaluation.metrics import tick_size
 
 
@@ -108,14 +109,24 @@ def daily_opens(symbol, rules):
         s = pd.Series(d["open"].to_numpy(), index=d["timestamp"].dt.normalize())
         s = s[~s.index.duplicated(keep="last")]
         opens = s if opens is None else opens.combine_first(s)
+    if opens is None:   # เครื่องที่ไม่มีข้อมูล Settrade → open ของ yfinance 1d (ปี 2026 ตรงกับ Settrade ทุกวัน)
+        try:
+            d = yfinance_daily(symbol, raw_source_dir(rules, "yfinance").parent)
+        except FileNotFoundError:
+            return None
+        opens = pd.Series(d["open"].to_numpy(), index=d["timestamp"])
     return opens
 
 
 def daily_closes(symbol, daily_dir=None):
     """ราคาปิดทางการ (รวม ATC) รายวันจาก <daily_dir>/settrade/<SYM>_1d.csv → Series ดัชนีวันที่ไม่มี tz (ไม่มีไฟล์ → None)"""
     path = (daily_dir or RAW_DIR) / "settrade" / f"{symbol}_1d.csv"
-    if not path.exists():
-        return None
+    if not path.exists():   # เครื่องที่ไม่มีข้อมูล Settrade → close ของ yfinance 1d (ราคาปิดทางการรวม ATC)
+        try:
+            d = yfinance_daily(symbol, daily_dir or RAW_DIR)
+        except FileNotFoundError:
+            return None
+        return pd.Series(d["close"].to_numpy(float), index=d["timestamp"]).sort_index()
     d = pd.read_csv(path, parse_dates=["timestamp"])
     s = pd.Series(d["close"].to_numpy(float), index=d["timestamp"].dt.normalize())
     return s[~s.index.duplicated(keep="last")].sort_index()

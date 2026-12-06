@@ -39,8 +39,8 @@ import pandas as pd
 
 from forecast.config import INTERVAL_MIN, OUTPUT_DIR, RAW_DIR, ROOT, load_rules, raw_source_dir, session_times
 from forecast.data.io import drop_unfinished, merge_into_raw, raw_path
-from forecast.live.daily_check import (build_fallback_root, is_trading_day, missing_daily, next_trading_day,
-                                       prev_trading_day)
+from forecast.live.daily_check import (build_fallback_root, daily_checks, is_trading_day, missing_daily,
+                                       next_trading_day, prev_trading_day)
 from forecast.live.evening import needs_rerun
 from forecast.live.log_schema import PredictionLog, append_log, read_logs
 from forecast.live.notify import notify
@@ -63,16 +63,52 @@ def warn(lines):
     print(f"\n{bar}\n" + "\n".join(f"!!  {x}" for x in lines) + f"\n{bar}\n", flush=True)
 
 
+_HAS_SETTRADE = None
+
+
+def has_settrade():
+    """มีรหัส Settrade ไหม — ตรวจครั้งเดียวต่อการรัน · ไม่มี → ข้ามงาน Settrade ทั้งหมด ใช้ yfinance อย่างเดียว"""
+    global _HAS_SETTRADE
+    if _HAS_SETTRADE is None:
+        from forecast.data.settrade import has_credentials
+        _HAS_SETTRADE = has_credentials()
+        if not _HAS_SETTRADE:
+            print("ไม่มีรหัส Settrade (.env) → ใช้ yfinance อย่างเดียว")
+    return _HAS_SETTRADE
+
+
+YF_PERIODS = [("5d", 5), ("1mo", 30), ("3mo", 90), ("6mo", 180), ("1y", 365), ("2y", 730)]
+
+
+def yf_period(sym, iv, rules, today):
+    """period ของ yfinance ที่ย้อนพอถึงแถวล่าสุดในไฟล์ (ข้อมูลครบอยู่แล้ว → "5d" เหมือนเดิม) · 60m ย้อนได้ไม่เกิน 730 วัน"""
+    path = raw_path(sym, rules, raw_source_dir(rules, "yfinance"), iv)
+    try:
+        last = pd.read_csv(path, usecols=["timestamp"], parse_dates=["timestamp"])["timestamp"].max()
+    except (FileNotFoundError, ValueError):
+        return "2y"
+    if pd.isna(last):
+        return "2y"
+    if len(pd.bdate_range(last.normalize() + pd.Timedelta(days=1), today)) <= 4:   # "5d" = 5 วันทำการล่าสุดของ yfinance
+        return "5d"
+    gap = (today - last.normalize()).days
+    return next((p for p, days in YF_PERIODS[1:] if gap + 2 <= days), "2y")
+
+
 def fetch_today(rules, today=True):
     tz = rules["timezone"]
     now = lambda: pd.Timestamp.now(tz=tz).tz_localize(None)
     iv = rules["data"]["interval"]
-    jobs = {f"yfinance {iv}": lambda sym: ("yfinance", iv, _yf(sym, iv, "5d", rules)),
-            "settrade 1d": lambda sym: ("settrade", "1d", _settrade_latest(sym, "1d", rules)),   # P(c) รอบเช้า
-            "yfinance 1d": lambda sym: ("yfinance", "1d", _yf(sym, "1d", "5d", rules))}          # สำรองของ Settrade 1d
+    st = has_settrade()
+    day0 = now().normalize()
+    jobs = {f"yfinance {iv}": lambda sym: ("yfinance", iv, _yf(sym, iv, yf_period(sym, iv, rules, day0), rules))}
+    if st:
+        jobs["settrade 1d"] = lambda sym: ("settrade", "1d", _settrade_latest(sym, "1d", rules))   # P(c) รอบเช้า
+    jobs["yfinance 1d"] = lambda sym: ("yfinance", "1d", _yf(sym, "1d", yf_period(sym, "1d", rules, day0), rules))   # สำรองของ Settrade 1d
     for src in rules["live"]["sources"] if today else []:
         if src == "settrade":
-            jobs["settrade 1m"] = lambda sym: ("settrade", "1m", _settrade_today(sym, rules))
+            if st:
+                jobs["settrade 1m"] = lambda sym: ("settrade", "1m", _settrade_today(sym, rules))
         elif src == "yfinance":
             jobs["yfinance 1m"] = lambda sym: ("yfinance", "1m", _yf(sym, "1m", "1d", rules))
     for name, job in jobs.items():
@@ -115,7 +151,7 @@ def _settrade_latest(sym, interval, rules):
 def fetch_prev_day(rules, day):
     """ขั้น 2: ดึงข้อมูลรายวัน + 60m ซ้ำ และ Settrade 1m ของวันทำการก่อน (ใช้สร้างแท่งสำรองในขั้น 3)"""
     fetch_today(rules, today=False)
-    for sym in rules["symbols"]:
+    for sym in rules["symbols"] if has_settrade() else []:
         try:
             from forecast.data.settrade import fetch_day
             df = fetch_day(_settrade(), sym, day, rules)
@@ -132,11 +168,12 @@ def ensure_daily(rules, args, date, session):
     day = prev_trading_day(date)
     missing = missing_daily(rules, day, src_root)
     if not missing:
-        print(f"ข้อมูลของวันทำการก่อน ({day:%d/%m}) ครบ: settrade 1d + yfinance 60m")
+        files = sorted({f"{s} {iv}" for sym in rules["symbols"] for s, iv in daily_checks(src_root, sym)})
+        print(f"ข้อมูลของวันทำการก่อน ({day:%d/%m}) ครบ: {' + '.join(files)}")
         return args.data_root, {}
     warn([f"ขั้น 1: ข้อมูลของวันทำการก่อน ({day:%d/%m}) ยังไม่มี — " +
           "; ".join(f"{s}: {', '.join(m)}" for s, m in missing.items())])
-    fetching = not args.no_fetch and args.data_root is None
+    fetching = not args.no_fetch and args.data_root is None and has_settrade()   # ไม่มีรหัส → ดึงซ้ำไม่ช่วย ไม่รอ
     for i in range(cfg["refetch_attempts"] if fetching else 0):
         print(f"ขั้น 2: ดึงซ้ำครั้งที่ {i + 1}")
         fetch_prev_day(rules, day)
@@ -331,6 +368,9 @@ def main():
         return
     print(f"ได้ไฟล์ส่ง {done:%H:%M:%S} — ก่อนเส้นตาย {deadline:%H:%M} อยู่ {(deadline - done).total_seconds() / 60:.1f} นาที"
           + (" (เวลาจำลอง + เวลารันจริง)" if args.now else ""))
+    if args.session == "afternoon" and any(r.data_source is None for r in records) and not has_settrade():
+        warn(["ไม่มีแท่ง 1 นาทีของวันนี้ที่ใหม่พอ — yfinance ช้า 15–20 นาที (ไม่มีรหัส Settrade)",
+              "รอบบ่ายให้รันหลังประมาณ 12:50 แทนจุดตัด 12:35 (โมเดลใช้เฉพาะแท่งที่จบก่อนจุดตัด ไม่เห็นอนาคต)"])
     fb = [f"{x['หุ้น']}: {x['fallback']}" for _, x in detail.iterrows() if x["fallback"]]
     if fb:
         warn(["มีรายการที่ใช้ทางสำรอง — ตรวจทุกบรรทัดในคอลัมน์ fallback ก่อนส่ง"] + fb)
