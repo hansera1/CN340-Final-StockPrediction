@@ -41,10 +41,10 @@ def test_heads_fit_predict(name):
     up = (emb[:, 0] + rng.normal(0, 1, n) > 0).astype(float)
     meta = pd.DataFrame({"date": np.repeat(pd.bdate_range("2025-01-01", periods=n // 2), 2)})
     X = pd.DataFrame({"a": np.zeros(n)})
-    kw = {"seeds": (0, 1), "epochs": 20} if cls is FrozenHeadModel else {}
+    kw = {"seeds": (0, 1), "epochs": 20} if name == "FrozenHeadModel" else {}
     m = cls([0.1, 0.25, 0.5, 0.75, 0.9], **kw).fit(X, up, rng.normal(0, 0.01, n), meta, emb)
     p = m.predict(X, meta, emb)
     assert p["p_up"].between(0, 1).all()
     assert np.corrcoef(p["p_up"], emb[:, 0])[0, 1] > 0.3          # จับสัญญาณใน feature แรกได้
-    if cls is FrozenHeadModel:
+    if name == "FrozenHeadModel":
         assert {"p_up_seed0", "p_up_seed1"} <= set(p.columns)
