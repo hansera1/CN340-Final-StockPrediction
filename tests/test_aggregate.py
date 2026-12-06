@@ -75,7 +75,8 @@ def test_live_from_1m_matches_backtest_60m(sources, session):
     for sym in r["symbols"]:
         b, metas[sym] = live_bars(sym, r, date, cutoff, dirs["yfinance"], dirs)
         by[sym] = b[b["bar_end"] <= cutoff].reset_index(drop=True)
-    live = assemble_dataset(r, bars_by_symbol=by, as_of=cutoff, live_row=(date, session), ext_dir=none)
+    live = assemble_dataset(r, bars_by_symbol=by, as_of=cutoff, live_row=(date, session), ext_dir=none,
+                            daily_dir=dirs["yfinance"] / "_none")   # ข้อมูลจำลองไม่มีไฟล์รายวัน เหมือนฝั่ง backtest
     cols = feature_cols(full)
     a = full[(full["date"] == date) & (full["session"] == session)][cols].reset_index(drop=True)
     b = live[(live["date"] == date) & (live["session"] == session)][cols].reset_index(drop=True)

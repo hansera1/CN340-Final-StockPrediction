@@ -94,8 +94,7 @@ def assemble_dataset(rules, raw_dir=None, ext_dir=None, feature_minutes=None, sp
     bars_by_symbol: แท่งที่เตรียมไว้แล้ว (วันจริง: ประวัติ 60m + แท่ง 1m วันนี้ที่รวมแล้ว) แทนการอ่านไฟล์
     daily_dir: โฟลเดอร์ที่มี settrade/ และ yfinance/ ของแท่งรายวัน (None = data/raw; ข้อมูลจำลอง = ไม่มี)
     """
-    other_raw = daily_dir is None and raw_dir is not None   # ข้อมูลดิบโฟลเดอร์อื่น (เช่นข้อมูลจำลอง): ไม่ใช้ข้อมูลรายวันของ data/raw
-    if other_raw:
+    if daily_dir is None and raw_dir is not None:
         daily_dir = raw_dir / "_none"
     per_symbol, used_bars = {}, {}
     for sym in rules["symbols"]:
@@ -103,7 +102,7 @@ def assemble_dataset(rules, raw_dir=None, ext_dir=None, feature_minutes=None, sp
         if as_of is not None:
             bars = bars[bars["bar_end"] <= as_of].reset_index(drop=True)
         used_bars[sym] = bars
-        labels = labels_for(bars, rules, interval or rules["data"]["interval"], daily_dir, use_daily_opens=not other_raw)
+        labels = labels_for(bars, rules, interval or rules["data"]["interval"], daily_dir)
         if live_row is not None:
             # แถวที่ยังไม่รู้ผลต้องมี P(c) นิยามเดียวกับ backtest (fl_* ของโมเดลราคาใช้ค่านี้)
             date, sess = live_row
