@@ -1,19 +1,4 @@
-pandas>=2.0
-numpy>=1.24
-scikit-learn>=1.3
-scipy>=1.10
-pyyaml>=6.0
-pytest>=7
-settrade_v2>=2.2      # 00_fetch_settrade.py
-yfinance>=0.2         # 00_fetch_yfinance.py
-lightgbm>=4.0         # E9-GBM
-# model zoo (ภาคผนวก รอบที่ 2)
-xgboost>=2.0
-catboost>=1.2
-# ใช้เฉพาะ E4 (1D-CNN) และ E7 (ResNet18) — GPU ใช้อัตโนมัติถ้ามี
-torch>=2.0
-torchvision>=0.17
-Pillow>=10
-# A1 wavelet coherence (experiments/13_wavelet_coherence.py): pip install --no-deps pycwt==0.4.0b0
-#   (--no-deps: pycwt กำหนด numpy<2 ซึ่งจะลด numpy ลงและเปิด pickle เดิมไม่ได้ — ใช้กับ numpy 2.x ได้เพราะไม่ได้เรียก rednoise ของ pycwt)
-optuna==5.0.0
+# ติดตั้งเพื่อรันระบบทำนาย (scripts/05_predict_live.py) และ test ของระบบ
+# เวอร์ชันตรึงเท่ากับเครื่องที่ล็อกโมเดล: ไฟล์โมเดล (pickle ของ scikit-learn / numpy) ต้องเปิดด้วยเวอร์ชันเดียวกัน
+# งานทดลอง (torch, LightGBM, XGBoost, CatBoost, Optuna) อยู่ใน requirements-experiments.txt
+-r requirements-live.txt
