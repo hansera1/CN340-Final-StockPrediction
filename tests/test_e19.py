@@ -85,6 +85,7 @@ def test_morlet_default_scales_unchanged_and_s_min_starts_at_nyquist():
 
 @pytest.fixture(scope="module")
 def e19():
+    pytest.importorskip("torch", reason="งานทดลองต้องใช้ torch (requirements-experiments.txt)")
     sys.path.insert(0, str(ROOT / "experiments"))
     spec = importlib.util.spec_from_file_location("e19_train", ROOT / "experiments" / "28_e19_train.py")
     m = importlib.util.module_from_spec(spec)

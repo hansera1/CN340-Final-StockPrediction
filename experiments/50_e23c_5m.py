@@ -100,7 +100,7 @@ def main():
     dev = train_device()
     OUT.mkdir(parents=True, exist_ok=True)
     RES.mkdir(parents=True, exist_ok=True)
-    base, tests = {}, []
+    base = {}
     for s, _ in SESSIONS:
         g, im = images_5m(d[d["session"] == s], bars, rules)
         blocks = [te for _, te in walk_forward_splits(g["date"].to_numpy(), BLOCK, MIN_TRAIN, 0)]

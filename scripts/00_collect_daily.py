@@ -49,6 +49,10 @@ def main():
         ("settrade 1d", ["00_fetch_settrade.py", "--interval", "1d"]),
         ("yfinance", ["00_fetch_yfinance.py"]),
     ]
+    from forecast.data.settrade import has_credentials
+    if not has_credentials():   # ไม่มีรหัส: ข้ามงาน Settrade ทั้งหมด และไม่นับเป็นงานที่ล้ม
+        print("ไม่มีรหัส Settrade (.env) → ใช้ yfinance อย่างเดียว")
+        jobs = [(name, cmd) for name, cmd in jobs if not name.startswith("settrade")]
     ok = {}
     for name, cmd in jobs:
         print(f"\n## {name}", flush=True)

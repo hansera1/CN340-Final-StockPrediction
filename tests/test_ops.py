@@ -134,12 +134,13 @@ def test_targets():
 def test_check_ready_flags_missing_models(monkeypatch, tmp_path):
     monkeypatch.setattr(RD, "clock_skew", lambda: (2.0, "ref"))
     monkeypatch.setattr(RD, "OUTPUT_DIR", tmp_path)
+    monkeypatch.setattr(RD, "read_env", lambda keys, *a, **k: {key: f"fake-{key.lower()}-value" for key in keys})   # ค่าลับปลอมทุกช่อง
     t, _, _ = RD.run_checks(RULES, now="2026-11-01 18:00", settrade=False)
     models = t[t["check"].str.startswith("โมเดล")]
     assert len(models) == 8 and (models["status"] == "FAIL").all()
     assert set(t["check"]) >= {"เขตเวลา", "นาฬิกา", ".env Settrade", ".env แจ้งเตือน Telegram"}
     assert t.loc[t["check"] == "นาฬิกา", "status"].iat[0] == "PASS"
-    assert "SECRET" not in t.to_string()
+    assert "fake-" not in t.to_string()      # ห้ามมีค่าลับในผลตรวจ (ชื่อตัวแปร เช่น SETTRADE_APP_SECRET แสดงได้)
 
 
 def test_check_ready_clock_fail(monkeypatch):

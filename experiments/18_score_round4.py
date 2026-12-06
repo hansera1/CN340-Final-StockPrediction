@@ -1,4 +1,4 @@
-"""คิดคะแนน NEXT_STEPS รอบที่ 4 จาก predictions walk-forward (ไม่แตะ holdout) — block bootstrap รายวัน 2,000 ครั้ง
+"""คิดคะแนน docs/archive/NEXT_STEPS.md รอบที่ 4 จาก predictions walk-forward (ไม่แตะ holdout) — block bootstrap รายวัน 2,000 ครั้ง
 
     python experiments/18_score_round4.py t4     # ข้อ 4: กฎค่ามัธยฐานด้วย P(c) รอบเช้าแบบใหม่ เทียบ "ราคาจุด = P(c) แบบใหม่"
     python experiments/18_score_round4.py t1     # ข้อ 1ข: 3 คำตอบ (fd_lr + A-dir LR) เทียบ fd_lr ขึ้น/ลง (นับ "เท่าเดิม" ถูกได้)

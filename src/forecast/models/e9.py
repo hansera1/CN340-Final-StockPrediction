@@ -8,7 +8,6 @@
 - การเลือก hyperparameter ใช้ time-series CV ภายในชุดฝึกเท่านั้น (ไม่แตะช่วงทดสอบ)
 """
 import numpy as np
-import pandas as pd
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import log_loss

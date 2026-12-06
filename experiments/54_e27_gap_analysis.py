@@ -147,7 +147,7 @@ def run():
         sets[f"{c} ตัวเดียว"] = [c]
         sets[f"ชุดเดิม + {c}"] = base_cols + [c]
     sets["ชุดเดิม + ทุกตัว"] = base_cols + NEW
-    rows, wf = [], None
+    rows = []
     for name, cols in sets.items():
         gh = gap_with(am, cols, s38)
         j = am.merge(gh, on=KEYS)

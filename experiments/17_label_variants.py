@@ -1,4 +1,4 @@
-"""NEXT_STEPS รอบที่ 4 ข้อ 1ค / ข้อ 4 — รันโมเดลที่ล็อกบน walk-forward เดิมด้วยนิยาม label ใหม่ (ไม่แตะ holdout)
+"""docs/archive/NEXT_STEPS.md รอบที่ 4 ข้อ 1ค / ข้อ 4 — รันโมเดลที่ล็อกบน walk-forward เดิมด้วยนิยาม label ใหม่ (ไม่แตะ holdout)
 
     python experiments/17_label_variants.py pcoff     # ข้อ 4: P(c) รอบเช้า = ราคาปิดทางการของวันทำการก่อน
     python experiments/17_label_variants.py atc       # ข้อ 1ค: P(16:30) = ราคาปิดทางการ (ATC) + P(c) เช้าแบบใหม่

@@ -18,7 +18,7 @@ import pandas as pd
 from joblib import Parallel, delayed
 
 from forecast.config import OUTPUT_DIR, ROOT, load_experiments, load_rules
-from forecast.evaluation.metrics import round_to_tick, tick_size
+from forecast.evaluation.metrics import round_to_tick
 from forecast.evaluation.runner import load_or_build_dataset
 from forecast.evaluation.splits import walk_forward_splits
 from forecast.models.e9 import target_rows

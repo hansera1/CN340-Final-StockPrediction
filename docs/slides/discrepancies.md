@@ -1,4 +1,4 @@
-# ข้อที่ต่างจาก docs/prompt_slides_final.md
+# ข้อที่ต่างจาก prompt ทำสไลด์ (docs/prompt_slides_final.md ใน commit b4d8884 — ลบออกจาก repo แล้ว)
 
 ตัวเลขในสไลด์ใช้ค่าจากไฟล์ผลใน repo เสมอ เมื่อ prompt ต่างจากไฟล์ จะยึดไฟล์และบันทึกไว้ที่นี่
 

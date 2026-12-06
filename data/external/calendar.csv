@@ -72,3 +72,25 @@ date,symbol,event,amount,source,note
 2026-11-03,ADVANC,earnings,,NEXT_STEPS รอบที่ 5,ADVANC ประกาศงบ — ผลซ้อม 3 พ.ย. ไม่ใช้ประเมินความแม่น
 2026-11-10,ALL,macro,,NEXT_STEPS รอบที่ 5,US CPI 20:30 น. (เวลาไทย) → กระทบรอบเช้า 11 พ.ย.
 2026-11-11,ALL,index_review,,NEXT_STEPS รอบที่ 5,MSCI ประกาศผลทบทวนดัชนี → กระทบรอบเช้า 12 พ.ย.
+2026-12-07,ALL,holiday,,SET Calendar 2026 (media.set.or.th/set/Documents/2025/Nov/SET-Calendar-2026-EN.pdf),ชดเชยวันพ่อแห่งชาติ (5 ธ.ค.)
+2026-12-10,ALL,holiday,,SET Calendar 2026 (media.set.or.th/set/Documents/2025/Nov/SET-Calendar-2026-EN.pdf),วันรัฐธรรมนูญ
+2026-12-16,ALL,holiday,,ก.ล.ต. 18 พ.ย. 2569 (มติ ครม. 10 พ.ย. 2569) + ประกาศ ตลท. แก้ไขวันหยุดปี 2569 ฉบับที่ 2 ลงวันที่ 19 พ.ย. 2569,วันหยุดพิเศษ พระราชพิธีถวายพระเพลิงพระบรมศพ · ยังไม่เห็นข้อความประกาศ ตลท. ฉบับเต็ม
+2026-12-31,ALL,holiday,,SET Calendar 2026 (media.set.or.th/set/Documents/2025/Nov/SET-Calendar-2026-EN.pdf),วันสิ้นปี
+2027-01-01,ALL,holiday,,SET Calendar 2027 (media.set.or.th/set/Documents/2026/Nov/SET-Calendar-2027-EN.pdf),วันขึ้นปีใหม่
+2027-02-22,ALL,holiday,,SET Calendar 2027 (media.set.or.th/set/Documents/2026/Nov/SET-Calendar-2027-EN.pdf),ชดเชยวันมาฆบูชา
+2027-04-06,ALL,holiday,,SET Calendar 2027 (media.set.or.th/set/Documents/2026/Nov/SET-Calendar-2027-EN.pdf),วันจักรี
+2027-04-13,ALL,holiday,,SET Calendar 2027 (media.set.or.th/set/Documents/2026/Nov/SET-Calendar-2027-EN.pdf),วันสงกรานต์
+2027-04-14,ALL,holiday,,SET Calendar 2027 (media.set.or.th/set/Documents/2026/Nov/SET-Calendar-2027-EN.pdf),วันสงกรานต์
+2027-04-15,ALL,holiday,,SET Calendar 2027 (media.set.or.th/set/Documents/2026/Nov/SET-Calendar-2027-EN.pdf),วันสงกรานต์
+2027-05-03,ALL,holiday,,SET Calendar 2027 (media.set.or.th/set/Documents/2026/Nov/SET-Calendar-2027-EN.pdf),ชดเชยวันแรงงาน
+2027-05-04,ALL,holiday,,SET Calendar 2027 (media.set.or.th/set/Documents/2026/Nov/SET-Calendar-2027-EN.pdf),วันฉัตรมงคล
+2027-05-20,ALL,holiday,,SET Calendar 2027 (media.set.or.th/set/Documents/2026/Nov/SET-Calendar-2027-EN.pdf),วันวิสาขบูชา
+2027-06-03,ALL,holiday,,SET Calendar 2027 (media.set.or.th/set/Documents/2026/Nov/SET-Calendar-2027-EN.pdf),วันเฉลิมพระชนมพรรษาพระราชินี
+2027-07-19,ALL,holiday,,SET Calendar 2027 (media.set.or.th/set/Documents/2026/Nov/SET-Calendar-2027-EN.pdf),ชดเชยวันอาสาฬหบูชา
+2027-07-28,ALL,holiday,,SET Calendar 2027 (media.set.or.th/set/Documents/2026/Nov/SET-Calendar-2027-EN.pdf),วันเฉลิมพระชนมพรรษา ร.10
+2027-08-12,ALL,holiday,,SET Calendar 2027 (media.set.or.th/set/Documents/2026/Nov/SET-Calendar-2027-EN.pdf),วันแม่แห่งชาติ
+2027-10-13,ALL,holiday,,SET Calendar 2027 (media.set.or.th/set/Documents/2026/Nov/SET-Calendar-2027-EN.pdf),วันนวมินทรมหาราช
+2027-10-25,ALL,holiday,,SET Calendar 2027 (media.set.or.th/set/Documents/2026/Nov/SET-Calendar-2027-EN.pdf),ชดเชยวันปิยมหาราช
+2027-12-06,ALL,holiday,,SET Calendar 2027 (media.set.or.th/set/Documents/2026/Nov/SET-Calendar-2027-EN.pdf),ชดเชยวันพ่อแห่งชาติ
+2027-12-10,ALL,holiday,,SET Calendar 2027 (media.set.or.th/set/Documents/2026/Nov/SET-Calendar-2027-EN.pdf),วันรัฐธรรมนูญ
+2027-12-31,ALL,holiday,,SET Calendar 2027 (media.set.or.th/set/Documents/2026/Nov/SET-Calendar-2027-EN.pdf),วันสิ้นปี

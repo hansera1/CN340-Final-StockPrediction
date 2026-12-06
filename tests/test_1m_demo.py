@@ -15,6 +15,7 @@ DAYS = pd.bdate_range("2026-11-02", periods=3, tz=TZ)
 
 @pytest.fixture(scope="module")
 def demo():
+    pytest.importorskip("matplotlib", reason="งานทดลองต้องใช้ matplotlib (requirements-experiments.txt)")
     sys.path.insert(0, str(ROOT / "experiments"))
     return importlib.import_module("25_1m_scalogram_demo")
 
@@ -78,6 +79,8 @@ def test_short_history_is_skipped_not_padded(demo):
 
 @pytest.fixture(scope="module")
 def trainer():
+    pytest.importorskip("torch", reason="งานทดลองต้องใช้ torch (requirements-experiments.txt)")
+    pytest.importorskip("torchvision", reason="งานทดลองต้องใช้ torchvision (requirements-experiments.txt)")
     sys.path.insert(0, str(ROOT / "experiments"))
     return importlib.import_module("26_train_1m_cnn")
 

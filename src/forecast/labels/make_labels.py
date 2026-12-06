@@ -12,15 +12,18 @@ P(ปลายช่วง) = ราคาปิดของแท่งสุ�
     นาทีที่ไม่มีการซื้อขายไม่มีแท่ง → ใช้ "แท่งล่าสุดที่ ≤ เวลานั้น" เสมอ
 p_close_auction = ราคาปิดของแท่งสุดท้ายหลัง 16:30 (ถ้าไฟล์มีรายการประมูลปิด)
 P(c) = ราคาปิดแท่งล่าสุดที่จบ ณ/ก่อนจุดตัด · label.p_ref_morning = official_close → รอบเช้าใช้ราคาปิดทางการ
-    (รวม ATC, Settrade 1d) ของวันทำการก่อนแทน ให้ตรงกับวันจริง (NEXT_STEPS รอบที่ 4 ข้อ 4)
+    (รวม ATC, Settrade 1d) ของวันทำการก่อนแทน ให้ตรงกับวันจริง (docs/archive/NEXT_STEPS.md รอบที่ 4 ข้อ 4)
 label.price_1630 = closing_auction → P(16:30) = ราคาปิดทางการของวันนั้น (ไฟล์ 60m ไม่มีแท่งประมูลปิด)
 flat = |P(ปลาย) − P(เริ่ม)| ≤ label.flat.ticks ช่องราคา (exact_equal = 0 ช่อง)
 """
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
 from forecast.config import RAW_DIR, raw_source_dir, session_times, to_local
 from forecast.data.asof import last_close
+from forecast.data.io import yfinance_daily
 from forecast.evaluation.metrics import tick_size
 
 
@@ -108,14 +111,24 @@ def daily_opens(symbol, rules):
         s = pd.Series(d["open"].to_numpy(), index=d["timestamp"].dt.normalize())
         s = s[~s.index.duplicated(keep="last")]
         opens = s if opens is None else opens.combine_first(s)
+    if opens is None:   # เครื่องที่ไม่มีข้อมูล Settrade → open ของ yfinance 1d (ปี 2026 ตรงกับ Settrade ทุกวัน)
+        try:
+            d = yfinance_daily(symbol, raw_source_dir(rules, "yfinance").parent)
+        except FileNotFoundError:
+            return None
+        opens = pd.Series(d["open"].to_numpy(), index=d["timestamp"])
     return opens
 
 
 def daily_closes(symbol, daily_dir=None):
     """ราคาปิดทางการ (รวม ATC) รายวันจาก <daily_dir>/settrade/<SYM>_1d.csv → Series ดัชนีวันที่ไม่มี tz (ไม่มีไฟล์ → None)"""
     path = (daily_dir or RAW_DIR) / "settrade" / f"{symbol}_1d.csv"
-    if not path.exists():
-        return None
+    if not path.exists():   # เครื่องที่ไม่มีข้อมูล Settrade → close ของ yfinance 1d (ราคาปิดทางการรวม ATC)
+        try:
+            d = yfinance_daily(symbol, daily_dir or RAW_DIR)
+        except FileNotFoundError:
+            return None
+        return pd.Series(d["close"].to_numpy(float), index=d["timestamp"]).sort_index()
     d = pd.read_csv(path, parse_dates=["timestamp"])
     s = pd.Series(d["close"].to_numpy(float), index=d["timestamp"].dt.normalize())
     return s[~s.index.duplicated(keep="last")].sort_index()
@@ -154,7 +167,9 @@ def apply_official_close(lab, rules, closes, trading_days):
 def labels_for(bars, rules, interval, daily_dir=None):
     """labels ของไฟล์ตาม interval — ถ้าไม่ใช่ 1m ใช้ open รายวันเป็น P(10:00) แทน open ของแท่งหยาบ
     (yfinance 60m: open แท่ง 10:00 = ราคา ณ 10:00 ไม่ใช่ราคาประมูลเปิด ต่างกัน 1 tick ใน 3/8 วันที่ตรวจ)
-    daily_dir: โฟลเดอร์ที่มี settrade/<SYM>_1d.csv สำหรับราคาปิดทางการ (None = data/raw)"""
+    daily_dir: โฟลเดอร์ที่มี settrade/<SYM>_1d.csv สำหรับราคาปิดทางการ (None = data/raw)
+    daily_dir ชื่อ `_none` (ไม่ใช้ไฟล์รายวัน เช่นข้อมูลจำลอง หรือทางสำรองขั้น 2 ของวันจริง) → open ของแท่งเอง
+    เพราะ daily_opens อ่าน data/raw เสมอ จะปนราคาจริงเข้าข้อมูลที่ไม่ใช่ของ data/raw"""
     lab = make_labels(bars, rules)
     lab["p_start_source"] = "bar"
     if lab.empty:
@@ -162,7 +177,8 @@ def labels_for(bars, rules, interval, daily_dir=None):
     lab = apply_official_close(lab, rules, daily_closes(bars["symbol"].iat[0], daily_dir), bars["date"].unique())
     if interval == "1m":
         return finalize_labels(lab, rules)
-    opens = daily_opens(bars["symbol"].iat[0], rules)
+    no_daily = daily_dir is not None and Path(daily_dir).name == "_none"
+    opens = None if no_daily else daily_opens(bars["symbol"].iat[0], rules)
     if opens is not None:
         morning = lab["session"] == "morning"
         o = lab["date"].dt.tz_localize(None).map(opens)

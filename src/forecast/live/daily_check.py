@@ -1,4 +1,4 @@
-"""ข้อมูลรายวันของวันทำการก่อนต้องมาครบก่อนทำนาย (NEXT_STEPS รอบที่ 4 ข้อ 3) — fallback แบบไล่ระดับ
+"""ข้อมูลรายวันของวันทำการก่อนต้องมาครบก่อนทำนาย (docs/archive/NEXT_STEPS.md รอบที่ 4 ข้อ 3) — fallback แบบไล่ระดับ
 
 ขั้น 1  ตรวจ settrade/<SYM>_1d.csv (F-daily, P(c) รอบเช้า) และ yfinance/<SYM>_60m.csv (features F0) ว่ามีแถวของวันทำการก่อน
 ขั้น 2  ไม่มี → ดึงซ้ำ (scripts/05_predict_live.py)
@@ -55,12 +55,20 @@ def _days(path):
     return set(pd.to_datetime(pd.read_csv(path, usecols=["timestamp"])["timestamp"]).dt.normalize())
 
 
+def daily_checks(root, sym):
+    """ไฟล์ที่ต้องมีแถวของวันทำการก่อน · เครื่องที่ไม่มีข้อมูล Settrade (ไม่มี settrade/<SYM>_1d.csv) → ใช้ yfinance 1d แทน"""
+    if (root / "settrade" / f"{sym}_1d.csv").exists():
+        return CHECKS
+    return [("yfinance", "1d") if src == "settrade" else (src, iv) for src, iv in CHECKS]
+
+
 def missing_daily(rules, day, root=None):
     """→ {หุ้น: ["settrade 1d", ...]} ที่ยังไม่มีแถวของ day (ว่าง = ครบ)"""
     root = root or RAW_DIR
     out = {}
     for sym in rules["symbols"]:
-        miss = [f"{src} {iv}" for src, iv in CHECKS if day not in _days(root / src / f"{sym}_{iv}.csv")]
+        checks = daily_checks(root, sym)
+        miss = [f"{src} {iv}" for src, iv in checks if day not in _days(root / src / f"{sym}_{iv}.csv")]
         if miss:
             out[sym] = miss
     return out

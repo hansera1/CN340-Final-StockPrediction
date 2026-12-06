@@ -36,6 +36,7 @@ def rows(day, session="afternoon"):
 
 @pytest.mark.parametrize("session", ["morning", "afternoon"])
 def test_bars_after_cutoff_do_not_change_the_image(e23c, session):
+    pytest.importorskip("torch", reason="งานทดลองต้องใช้ torch (requirements-experiments.txt)")
     b = bars()
     day = DAYS[3]
     cutoff = session_times(RULES, session, day)["cutoff"]
@@ -50,6 +51,7 @@ def test_bars_after_cutoff_do_not_change_the_image(e23c, session):
 
 
 def test_rows_with_too_few_bars_are_dropped(e23c):
+    pytest.importorskip("torch", reason="งานทดลองต้องใช้ torch (requirements-experiments.txt)")
     g, x = e23c.images_5m(pd.concat([rows(DAYS[0]), rows(DAYS[3])], ignore_index=True), {"KBANK": bars()}, RULES)
     assert g["date"].tolist() == [DAYS[3]] and len(x) == 1
 

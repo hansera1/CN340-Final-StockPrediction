@@ -7,7 +7,6 @@ import importlib.util
 import warnings
 
 import _setup  # noqa: F401
-import numpy as np
 import pandas as pd
 
 from forecast.config import OUTPUT_DIR, ROOT, load_rules

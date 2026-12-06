@@ -13,6 +13,12 @@ ENV_KEYS = ["SETTRADE_APP_ID", "SETTRADE_APP_SECRET", "SETTRADE_APP_CODE", "SETT
 PRICE_COLS = ["open", "high", "low", "close", "volume", "value"]
 
 
+def has_credentials(env_file=ROOT / ".env"):
+    """มีรหัส Settrade ครบทุกค่าไหม (.env หรือ environment) — ไม่พิมพ์ค่า ไม่ login"""
+    from forecast.runtime import read_env
+    return all(read_env(ENV_KEYS, env_file).values())
+
+
 def load_credentials(env_file=ROOT / ".env"):
     """.env มาก่อน (ค่าที่กรอกในโปรเจกต์) แล้วค่อยเติมจาก env var — ไม่พิมพ์ค่าออกมา"""
     from forecast.runtime import read_env

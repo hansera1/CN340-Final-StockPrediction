@@ -150,7 +150,7 @@ def predict_abs_r(g, cols, blocks):
     for sym, h in g.groupby("symbol"):
         h = h.sort_values("date").reset_index(drop=True)
         dates, y, X = h["date"].to_numpy(), np.abs(np.log(h["p_end"].astype(float) / h["p_start"].astype(float))).to_numpy(), h[cols].to_numpy(float)
-        pred = pd.Series(y).expanding().mean().shift(1).to_numpy()
+        pred = pd.Series(y).expanding().mean().shift(1).to_numpy().copy()   # copy: pandas 3 (copy-on-write) คืน array แบบอ่านอย่างเดียว
         for te in blocks:
             start = np.min(te)
             a, b = (dates < start) & np.isfinite(y), np.isin(dates, te)

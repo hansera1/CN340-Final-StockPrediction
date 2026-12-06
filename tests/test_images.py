@@ -6,7 +6,6 @@ import pytest
 from forecast.config import session_times
 from forecast.data.io import load_bars
 from forecast.features.images import build_images, morlet_cwt
-from forecast.models.image_heads import FrozenHeadModel, FrozenLRModel
 
 
 @pytest.mark.parametrize("kind", ["scalogram", "candlestick"])
@@ -31,18 +30,21 @@ def test_morlet_finds_frequency():
     assert slow.mean(axis=1).argmax() > fast.mean(axis=1).argmax()   # คาบยาว → scale ใหญ่กว่า
 
 
-@pytest.mark.parametrize("cls", [FrozenLRModel, FrozenHeadModel])
-def test_heads_fit_predict(cls):
+@pytest.mark.parametrize("name", ["FrozenLRModel", "FrozenHeadModel"])
+def test_heads_fit_predict(name):
+    pytest.importorskip("torch", reason="หัวทำนายภาพต้องใช้ torch (requirements-experiments.txt)")
+    from forecast.models import image_heads
+    cls = getattr(image_heads, name)
     rng = np.random.default_rng(0)
     n = 300
     emb = rng.normal(size=(n, 512)).astype(np.float32)
     up = (emb[:, 0] + rng.normal(0, 1, n) > 0).astype(float)
     meta = pd.DataFrame({"date": np.repeat(pd.bdate_range("2025-01-01", periods=n // 2), 2)})
     X = pd.DataFrame({"a": np.zeros(n)})
-    kw = {"seeds": (0, 1), "epochs": 20} if cls is FrozenHeadModel else {}
+    kw = {"seeds": (0, 1), "epochs": 20} if name == "FrozenHeadModel" else {}
     m = cls([0.1, 0.25, 0.5, 0.75, 0.9], **kw).fit(X, up, rng.normal(0, 0.01, n), meta, emb)
     p = m.predict(X, meta, emb)
     assert p["p_up"].between(0, 1).all()
     assert np.corrcoef(p["p_up"], emb[:, 0])[0, 1] > 0.3          # จับสัญญาณใน feature แรกได้
-    if cls is FrozenHeadModel:
+    if name == "FrozenHeadModel":
         assert {"p_up_seed0", "p_up_seed1"} <= set(p.columns)

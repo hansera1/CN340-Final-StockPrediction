@@ -1,4 +1,4 @@
-"""ทำนายหนึ่งรอบของวันจริง — เฉพาะโมเดลที่ล็อก (NEXT_STEPS รอบที่ 3 ข้อ 3, 7)
+"""ทำนายหนึ่งรอบของวันจริง — เฉพาะโมเดลที่ล็อก (docs/archive/NEXT_STEPS.md รอบที่ 3 ข้อ 3, 7)
 
 ทิศทาง  E12 fd_lr = F0 + F-daily, LR สเปก E9-LR (rules.yaml → live.models; live/slots.py; results/lock_decision.md)
 ราคา    กฎค่ามัธยฐาน: A-price LR ทาย P(ราคาปลาย = P(c)), p_price ทาย P(ราคาปลาย > P(c) | ไม่เท่า)

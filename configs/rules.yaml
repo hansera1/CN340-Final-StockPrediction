@@ -37,7 +37,7 @@ label:
   #   closing_auction ใช้ราคาปิดทางการของวันนั้นจาก Settrade 1d (ไฟล์ 60m ไม่มีแท่งประมูลปิด) → cache แยก (_atc)
   #   โมเดลสำรองของนิยามนี้: outputs/models/R4ATC/ (ใช้เฉพาะเมื่ออาจารย์ตอบว่า 16:30 = ATC)
   store_closing_auction: true    # เก็บราคาปิดประมูลเป็นคอลัมน์ p_close_auction ไว้สลับได้โดยไม่ต้องดึงข้อมูลใหม่
-  # P(c) รอบเช้าของ label z / features fl_* / โมเดลราคา (NEXT_STEPS รอบที่ 4 ข้อ 4)
+  # P(c) รอบเช้าของ label z / features fl_* / โมเดลราคา (docs/archive/NEXT_STEPS.md รอบที่ 4 ข้อ 4)
   #   last_bar_close = ราคาปิดแท่ง 60m ล่าสุด (เดิม) | official_close = ราคาปิดทางการรวม ATC ของวันทำการก่อน (= วันจริง)
   p_ref_morning: official_close   # T4 ผ่าน (results/round4/t4_price_official_pref.csv) → ใช้ตั้งแต่ 1 พ.ย.
   flat:
@@ -64,7 +64,7 @@ evaluation:
   block_days: 1            # ขนาดบล็อกวันของ block bootstrap
 
 live:
-  # โมเดลที่ล็อก (NEXT_STEPS รอบที่ 3 ข้อ 3 → results/lock_decision.md) — bundle ที่ outputs/models/<E>/<variant>/
+  # โมเดลที่ล็อก (docs/archive/NEXT_STEPS.md รอบที่ 3 ข้อ 3 → results/lock_decision.md) — bundle ที่ outputs/models/<E>/<variant>/
   # รอบ 7 (live/slots.py, results/decision_4slots.md): เจ้าของโปรเจกต์สั่ง 7 พ.ย. — รอบบ่ายใช้ E15 MLP · ช่องอื่นคงค่าตั้งต้น (A-ud / PR-A)
   direction_target: {morning: up_down, afternoon: up_notup}   # up_down | up_notup (โฟลเดอร์ <model_dir>_UN)
   models:

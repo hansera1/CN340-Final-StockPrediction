@@ -1,4 +1,4 @@
-"""NEXT_STEPS รอบที่ 5 ข้อ B — ราคาไม่ปัดช่อง (เตรียมไว้ ใช้เฉพาะถ้าอาจารย์ให้ส่งทศนิยมได้) บน walk-forward เดิม
+"""docs/archive/NEXT_STEPS.md รอบที่ 5 ข้อ B — ราคาไม่ปัดช่อง (เตรียมไว้ ใช้เฉพาะถ้าอาจารย์ให้ส่งทศนิยมได้) บน walk-forward เดิม
 
     python experiments/22_b_decimal_price.py
 → results/round5/b_decimal_price.csv, b_direction_share.csv

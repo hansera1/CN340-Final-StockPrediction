@@ -3,7 +3,7 @@
 รูปแบบไฟล์ดิบ: timestamp, close, volume (จำเป็น) + open, high, low, value (ถ้ามี)
 
 bar_end ของแท่งที่คร่อมเวลาปิดภาคถูกตัดที่เวลาปิดภาค (เช่นแท่ง 60m ที่เริ่ม 12:00 จบ 12:30 ไม่ใช่ 13:00)
-→ ที่จุดตัด 12:15 แท่งนี้ยัง "ไม่จบ" จึงไม่ถูกใช้ทั้งใน backtest และวันจริง
+→ ถ้าจุดตัดอยู่ก่อน 12:30 แท่งนี้ยัง "ไม่จบ" จึงไม่ถูกใช้ทั้งใน backtest และวันจริง (จุดตัดบ่ายปัจจุบัน 12:35 อยู่หลังแท่งนี้)
 """
 import pandas as pd
 
@@ -114,3 +114,12 @@ def merge_into_raw(path, new):
         added, diff, out = new, 0, new
     out.sort_values("timestamp").to_csv(path, index=False, date_format="%Y-%m-%d %H:%M:%S")
     return len(added), diff
+
+
+def yfinance_daily(symbol, base):
+    """แท่งรายวันจาก <base>/yfinance/<SYM>_1d.csv — ใช้แทน settrade/<SYM>_1d.csv เมื่อเครื่องไม่มีข้อมูล Settrade
+    ตัดแถวที่ volume = 0 (yfinance 1d ปี 2024–25 มีวันที่ราคาแบนและ volume 0 ซึ่งไม่ใช่ราคาจริง) · ไม่มีไฟล์ → FileNotFoundError"""
+    d = pd.read_csv(base / "yfinance" / f"{symbol}_1d.csv", parse_dates=["timestamp"])
+    d = d[d["volume"] > 0].copy()
+    d["timestamp"] = d["timestamp"].dt.normalize()
+    return d.drop_duplicates("timestamp", keep="last").sort_values("timestamp").reset_index(drop=True)

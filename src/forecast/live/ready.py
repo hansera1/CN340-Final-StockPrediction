@@ -9,7 +9,7 @@ import pandas as pd
 
 from forecast.config import OUTPUT_DIR, RAW_DIR
 from forecast.data.settrade import ENV_KEYS
-from forecast.live.daily_check import missing_daily, next_trading_day, prev_trading_day, is_trading_day
+from forecast.live.daily_check import daily_checks, missing_daily, next_trading_day, prev_trading_day, is_trading_day
 from forecast.live.evening import draft_info, stage2_info
 from forecast.live.notify import KEYS as NOTIFY_KEYS
 from forecast.live.slots import live_specs
@@ -67,7 +67,7 @@ def check_data(rules, am):
     day = prev_trading_day(am)
     miss = missing_daily(rules, day, RAW_DIR)
     return [(f"ข้อมูลถึงวันทำการก่อน ({day:%d/%m})", "FAIL" if miss else "PASS",
-             "; ".join(f"{s}: {', '.join(m)}" for s, m in miss.items()) if miss else "settrade 1d + yfinance 60m ครบ")]
+             "; ".join(f"{s}: {', '.join(m)}" for s, m in miss.items()) if miss else " + ".join(f"{s} {iv}" for s, iv in daily_checks(RAW_DIR, rules["symbols"][0])) + " ครบ")]
 
 
 def check_prepared(am, pm):

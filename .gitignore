@@ -1,10 +1,25 @@
 __pycache__/
 *.pyc
 .pytest_cache/
-data/raw/
+# ข้อมูล: commit เฉพาะ yfinance ของ KBANK / ADVANC · ห้าม commit data/raw/settrade/ (ข้อตกลงการใช้ข้อมูล)
+data/raw/*
+!data/raw/yfinance/
+data/raw/yfinance/*
+!data/raw/yfinance/KBANK_*.csv
+!data/raw/yfinance/ADVANC_*.csv
 data/processed/
-outputs/
+# ผลลัพธ์: commit เฉพาะโมเดลที่ระบบทำนายใช้ (src/forecast/live/slots.py → live_specs) · stage2 ฝึกใหม่ทุกเย็นในแต่ละเครื่อง
+outputs/*
 !outputs/.gitkeep
+!outputs/models/
+outputs/models/*
+!outputs/models/MODELS.md
+!outputs/models/R4ATC/
+!outputs/models/R4ATC_UN/
+outputs/models/R4ATC_UN/*
+!outputs/models/R4ATC_UN/E15/
+outputs/models/R4ATC_UN/E15/*
+!outputs/models/R4ATC_UN/E15/mlp/
 # รหัส Settrade — ห้าม commit
 .env
 
@@ -15,3 +30,7 @@ node_modules/
 # สไลด์ที่มีราคาจริง (ใช้ส่วนบุคคล ห้ามเผยแพร่)
 docs/slides/*.pptx
 docs/slides/*.pdf
+
+# เครื่องมือในเครื่อง
+.venv/
+.ruff_cache/

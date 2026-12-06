@@ -1,0 +1,15 @@
+# งานทดลองใน experiments/ (ไม่จำเป็นสำหรับการทำนาย) — ติดตั้งใน venv แยก
+# pandas / numpy / scikit-learn ตรึงเท่ากับระบบทำนาย (requirements-live.txt) เพื่อให้เปิดไฟล์โมเดลเดิมได้
+-r requirements-live.txt
+lightgbm>=4.0         # E9-GBM
+# model zoo (ภาคผนวก รอบที่ 2)
+xgboost>=2.0
+catboost>=1.2
+# CNN: E4 (1D-CNN), E7 / E10 / E14 / E19 / E20 / E28 (ResNet18 ฯลฯ) — GPU ใช้อัตโนมัติถ้ามี
+torch>=2.0
+torchvision>=0.17
+Pillow>=10
+optuna==5.0.0         # E15 / E17b
+# A1 wavelet coherence (experiments/13_wavelet_coherence.py): pip install --no-deps pycwt==0.4.0b0
+#   (--no-deps: pycwt กำหนด numpy<2 ซึ่งจะลด numpy ลงและเปิด pickle เดิมไม่ได้ — ใช้กับ numpy 2.x ได้เพราะไม่ได้เรียก rednoise ของ pycwt)
+matplotlib>=3.8      # 13_wavelet_coherence, 25_1m_scalogram_demo, 25_roc_confusion
