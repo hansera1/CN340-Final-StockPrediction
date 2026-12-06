@@ -1,4 +1,4 @@
-"""ข้อมูลทุกตัวเลขของสไลด์ฉบับสุดท้าย — อ่านไฟล์ผลลัพธ์โดยตรง (docs/prompt_slides_final.md)
+"""ข้อมูลทุกตัวเลขของสไลด์ฉบับสุดท้าย — อ่านไฟล์ผลลัพธ์โดยตรง (prompt ทำสไลด์ (docs/prompt_slides_final.md ใน commit b4d8884 — ลบออกจาก repo แล้ว))
 
     python experiments/60_make_slides.py
 → docs/slides/.build/slides_data.json (มีราคาจริงในตารางส่งจริงและกราฟ จึงไม่อยู่ใน git)

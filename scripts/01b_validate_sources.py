@@ -82,7 +82,7 @@ def _raw(rules, source, sym, interval):
 
 
 def coarse_vs_1m(rules, coarse=(("settrade", "30m"), ("yfinance", "60m"))):
-    """ข้อ 2 ของ NEXT_STEPS: แท่งหยาบเทียบ Settrade 1m รายวัน (timestamp = เวลาเริ่มแท่ง)"""
+    """ข้อ 2 ของ docs/archive/NEXT_STEPS.md: แท่งหยาบเทียบ Settrade 1m รายวัน (timestamp = เวลาเริ่มแท่ง)"""
     rows = []
     for sym in rules["symbols"]:
         m1 = _raw(rules, "settrade", sym, "1m")

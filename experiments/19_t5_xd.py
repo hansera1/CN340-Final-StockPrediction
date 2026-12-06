@@ -1,4 +1,4 @@
-"""T5 (NEXT_STEPS รอบที่ 4 ข้อ 5) — สำหรับรายงาน ไม่ใช้เปลี่ยนโมเดล
+"""T5 (docs/archive/NEXT_STEPS.md รอบที่ 4 ข้อ 5) — สำหรับรายงาน ไม่ใช้เปลี่ยนโมเดล
 
     python experiments/19_t5_xd.py
 → results/round4/t5_xd.csv

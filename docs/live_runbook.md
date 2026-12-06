@@ -25,6 +25,7 @@
 - [ ] `data_source` = settrade (รอบบ่าย)
 - [ ] `fallback_reason` ว่าง หรือเข้าใจเหตุผลทุกบรรทัด · `model_version` ไม่ใช่ baseline
 - [ ] `reference_source` รอบเช้า = `settrade 1d close` และรอบบ่าย = `settrade 1m`
+      (เครื่องที่ไม่มีรหัส / ข้อมูล Settrade: `yfinance 1d close` และ `yfinance 1m` · รอบบ่ายต้องรันหลังประมาณ 12:50 เพราะ yfinance 1m ช้า 15–20 นาที)
 - [ ] ราคาตามรูปแบบที่อาจารย์กำหนด (ปัดช่อง: 100–199.50 → 0.50 บาท, 200–399 → 1.00 บาท, 400 ขึ้นไป → 2.00 บาท)
 - [ ] ส่งก่อนเส้นตาย ≥ 5 นาที และบันทึกเวลาส่งจริง
 - [ ] `outputs/logs/predictions.jsonl` มีแถวของรอบนี้ (ห้ามแก้ย้อนหลัง) และ `shadow_log.jsonl` มีแถวของรอบนี้

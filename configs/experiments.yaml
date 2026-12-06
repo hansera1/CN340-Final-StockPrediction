@@ -100,7 +100,7 @@ E7s1:
 
 # พักไว้จนกว่าจะมีเวลาและอาจารย์ยืนยัน: E7 ขั้น 2 (ปลด layer4), E8 Chronos-2, C3–C7 อื่น, stacking หลายชั้น
 
-# ---------------------------------------------------------------- รอบที่ 2 (NEXT_STEPS 30 ต.ค.)
+# ---------------------------------------------------------------- รอบที่ 2 (docs/archive/NEXT_STEPS.md 30 ต.ค.)
 # เป้าหมายใหม่: ขึ้น vs ลง บนวันที่ไม่ flat (วัน flat ไม่มีคำตอบที่ถูก) ตัดสินด้วย P(ขึ้น) > 0.5
 # ตัวชี้วัดหลัก: err_nf / err_fw / logloss_ud (evaluation/metrics.py) — ตั้งค่าทั้งหมดก่อนดูผล
 
@@ -169,7 +169,7 @@ EZOO:
     - {name: svm_linear, model: e9_zoo, group_by: [session], features: *e9_features, params: {kind: svm_linear}}
     - {name: svm_rbf, model: e9_zoo, group_by: [session], features: *e9_features, params: {kind: svm_rbf}}
 
-# ---------------------------------------------------------------- E9-FLAT (docs/NEXT_STEPS.md ข้อ 2)
+# ---------------------------------------------------------------- E9-FLAT (docs/archive/NEXT_STEPS.md ข้อ 2)
 # Model A ทายโอกาสนิ่ง: รวมสองหุ้น + สองรอบในโมเดลเดียว (group_by: [] → ตัวแปรบอกหุ้น f_sym_* และบอกรอบ f_sess_*)
 # p_up ในไฟล์ผล = P(label = 1) ของเป้าหมายนั้น (เช่น P(นิ่ง)) — คิดคะแนนด้วย experiments/11_score_flat.py
 # baseline = สัดส่วนวันนิ่งในอดีตของ (หุ้น, รอบ) เดียวกัน; วันทดสอบตัดให้ตรงกับ E9 ตอนคิดคะแนน

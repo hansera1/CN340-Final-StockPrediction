@@ -1,4 +1,4 @@
-"""E11 (NEXT_STEPS รอบที่ 3 ข้อ 9) — PILOT: ResNet18 บน scalogram จากแท่ง 5m ของวันเดียวกัน
+"""E11 (docs/archive/NEXT_STEPS.md รอบที่ 3 ข้อ 9) — PILOT: ResNet18 บน scalogram จากแท่ง 5m ของวันเดียวกัน
 
 - ข้อมูล: yfinance 5m 60 วัน ของ KBANK, ADVANC + หุ้น E10-20 อีก 20 ตัว (หุ้นเพิ่มใช้ฝึกอย่างเดียว วัดผลบน KBANK / ADVANC)
 - รอบบ่ายเท่านั้น: scalogram (Morlet) จากแท่ง 5m ตั้งแต่ 10:00 ถึงจุดตัด (แท่งที่จบ ≤ จุดตัด ของวันเดียวกันเท่านั้น)

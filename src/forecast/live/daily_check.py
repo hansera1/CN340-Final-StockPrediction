@@ -1,4 +1,4 @@
-"""ข้อมูลรายวันของวันทำการก่อนต้องมาครบก่อนทำนาย (NEXT_STEPS รอบที่ 4 ข้อ 3) — fallback แบบไล่ระดับ
+"""ข้อมูลรายวันของวันทำการก่อนต้องมาครบก่อนทำนาย (docs/archive/NEXT_STEPS.md รอบที่ 4 ข้อ 3) — fallback แบบไล่ระดับ
 
 ขั้น 1  ตรวจ settrade/<SYM>_1d.csv (F-daily, P(c) รอบเช้า) และ yfinance/<SYM>_60m.csv (features F0) ว่ามีแถวของวันทำการก่อน
 ขั้น 2  ไม่มี → ดึงซ้ำ (scripts/05_predict_live.py)

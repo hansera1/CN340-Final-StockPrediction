@@ -1,4 +1,4 @@
-"""คิดคะแนน E9-FLAT (docs/NEXT_STEPS.md ข้อ 2) จาก predictions ที่มีอยู่ — ไม่ฝึกใหม่ ไม่แตะ holdout
+"""คิดคะแนน E9-FLAT (docs/archive/NEXT_STEPS.md ข้อ 2) จาก predictions ที่มีอยู่ — ไม่ฝึกใหม่ ไม่แตะ holdout
 
     python experiments/11_score_flat.py
     → outputs/reports/round2/flat_*.csv

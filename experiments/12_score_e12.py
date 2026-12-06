@@ -1,4 +1,4 @@
-"""E12 (NEXT_STEPS รอบที่ 3 ข้อ 2.3): ตาราง (F0, F0+F-daily, F0+F-daily+F-60m) × (LR, RF, XGB, MLP)
+"""E12 (docs/archive/NEXT_STEPS.md รอบที่ 3 ข้อ 2.3): ตาราง (F0, F0+F-daily, F0+F-daily+F-60m) × (LR, RF, XGB, MLP)
 เทียบ E0-ud และ E9-LRx บนแถวทดสอบเดียวกัน + permutation importance + pilot timeframe
 
     python experiments/12_score_e12.py [--skip-pilot]
