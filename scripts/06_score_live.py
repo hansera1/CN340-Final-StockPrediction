@@ -1,6 +1,6 @@
 """ให้คะแนนคำทำนายจริงหลังรู้ผล (เย็นทุกวัน และสรุปสัปดาห์ 14 พ.ย.)
 
-    python scripts/06_score_live.py [--raw-dir ...]
+    python scripts/06_score_live.py [--raw-dir ...] [--log outputs/logs/dryrun/predictions.jsonl]
     → outputs/reports/live_scored.csv, live_summary.csv, live_direction_rules.csv
 
 รอบ 7: live_direction_rules.csv แยกตามเป้าหมายที่ส่ง (direction_target) ทุกแถวให้คะแนนครบ 3 กติกา + log loss / Brier ทั้งสองป้าย
@@ -42,10 +42,12 @@ def score_labels(sym, rules, raw_dir=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--raw-dir", type=Path)
+    ap.add_argument("--log", type=Path, default=OUTPUT_DIR / "logs" / "predictions.jsonl",
+                    help="log คำทาย (ค่าตั้งต้น = log ส่งจริง · ผลซ้อมย้อนหลังอยู่ที่ outputs/logs/dryrun/predictions.jsonl)")
     args = ap.parse_args()
     rules = load_rules()
 
-    logs = pd.DataFrame(read_logs(OUTPUT_DIR / "logs" / "predictions.jsonl"))
+    logs = pd.DataFrame(read_logs(args.log))
     # ถ้าส่งซ้ำรอบเดียวกัน ใช้รายการแรกที่ส่งก่อนกำหนด (ไม่เลือกอันที่ผลดีกว่า)
     logs = logs.sort_values("generated_at").drop_duplicates(["date", "symbol", "session"], keep="first")
     logs["date"] = pd.to_datetime(logs["date"]).dt.tz_localize(rules["timezone"])
