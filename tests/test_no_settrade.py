@@ -89,3 +89,24 @@ def test_no_credentials_never_connects_or_waits(monkeypatch, tmp_path, capsys):
     out = capsys.readouterr().out
     assert out.count("ไม่มีรหัส Settrade") == 1
     assert "settrade" not in out.split("ไม่มีรหัส Settrade")[1].split("\n", 1)[1].lower().replace("settrade 1d", "")
+
+
+def test_synthetic_60m_labels_do_not_use_real_daily_opens(tmp_path):
+    """ข้อมูลดิบโฟลเดอร์อื่น (เช่นข้อมูลจำลอง): ราคาต้นรอบเช้าต้องมาจากแท่งเอง ไม่ปนราคาเปิดรายวันจริงจาก data/raw"""
+    import sys
+    sys.path.insert(0, str(ROOT / "tests"))
+    from conftest import synthetic_bars
+    from forecast.data.io import aggregate_bars, load_bars
+    from forecast.features.dataset import assemble_dataset
+    r = load_rules()
+    r["bar_timestamp"] = "end"
+    r["label"]["price_1630"] = "last_trade_at_or_before"
+    r["sessions"]["afternoon"]["cutoff"] = "12:15"
+    r["data"] = {"source": "_synthetic", "interval": "60m", "daily_open_sources": ["settrade"]}
+    for i, (sym, p) in enumerate({"KBANK": 150.0, "ADVANC": 300.0}.items()):
+        synthetic_bars(p, 45, i).to_csv(tmp_path / f"{sym}_1m.csv", index=False)
+        b = aggregate_bars(load_bars(sym, r, tmp_path, "1m"), 60, r)
+        b.assign(timestamp=b["bar_end"].dt.tz_localize(None))[["timestamp", "open", "high", "low", "close", "volume"]] \
+            .to_csv(tmp_path / f"{sym}_60m.csv", index=False)
+    ds = assemble_dataset(r, raw_dir=tmp_path)
+    assert len(ds) and (ds["p_start_source"] == "bar").all(), ds["p_start_source"].value_counts().to_dict()

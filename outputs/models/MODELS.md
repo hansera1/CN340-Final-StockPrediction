@@ -1,6 +1,6 @@
 # โมเดลที่ล็อกและใช้ส่งจริง
 
-ระบบทำนาย (`scripts/05_predict_live.py`) โหลดโมเดลจาก `outputs/models/<live.model_dir>/<spec>[_UN]/<หุ้น>_<รอบ>.pkl` ตาม `configs/rules.yaml → live` (รายการช่องดู `src/forecast/live/slots.py → live_specs()`) · ไฟล์ทั้งหมดเป็นชุดเดียวกับที่ VM ใช้ส่งจริง 9–13 พ.ย. 2026
+ระบบทำนาย (`scripts/05_predict_live.py`) โหลดโมเดลจาก `outputs/models/<live.model_dir>/<spec>[_UN]/<หุ้น>_<รอบ>.pkl` ตาม `configs/rules.yaml → live` (รายการช่องดู `src/forecast/live/slots.py → live_specs()`) · ไฟล์ทั้งหมดมาจาก VM ที่ใช้ส่งจริง 9–13 พ.ย. 2026 ยกเว้น `R4ATC/E12/fd_lr` ที่ตัด `X_train_` ออก (ดูด้านล่าง)
 
 เปิดด้วย numpy 2.3.5 / pandas 2.3.3 / scikit-learn 1.9.1 (`requirements.txt`) เท่านั้น · ไม่รวม `stage2/` (ฝึกใหม่ทุกเย็นในแต่ละเครื่อง รันเงา ไม่ได้ส่ง)
 
