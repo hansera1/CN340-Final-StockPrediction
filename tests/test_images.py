@@ -6,7 +6,6 @@ import pytest
 from forecast.config import session_times
 from forecast.data.io import load_bars
 from forecast.features.images import build_images, morlet_cwt
-from forecast.models.image_heads import FrozenHeadModel, FrozenLRModel
 
 
 @pytest.mark.parametrize("kind", ["scalogram", "candlestick"])
@@ -31,8 +30,11 @@ def test_morlet_finds_frequency():
     assert slow.mean(axis=1).argmax() > fast.mean(axis=1).argmax()   # คาบยาว → scale ใหญ่กว่า
 
 
-@pytest.mark.parametrize("cls", [FrozenLRModel, FrozenHeadModel])
-def test_heads_fit_predict(cls):
+@pytest.mark.parametrize("name", ["FrozenLRModel", "FrozenHeadModel"])
+def test_heads_fit_predict(name):
+    pytest.importorskip("torch", reason="หัวทำนายภาพต้องใช้ torch (requirements-experiments.txt)")
+    from forecast.models import image_heads
+    cls = getattr(image_heads, name)
     rng = np.random.default_rng(0)
     n = 300
     emb = rng.normal(size=(n, 512)).astype(np.float32)
