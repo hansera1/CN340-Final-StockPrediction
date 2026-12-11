@@ -1,0 +1,449 @@
+const state = {
+  overview: null,
+  bars: [],
+};
+
+const fmtNum = (v, digits = 2) => (v === null || v === undefined ? "-" : Number(v).toFixed(digits));
+const fmtPct = (v, digits = 1) => (v === null || v === undefined ? "-" : `${(Number(v) * 100).toFixed(digits)}%`);
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+async function apiGet(url) {
+  const res = await fetch(url);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+async function apiPost(url, body) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+// Tabs
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+    if (btn.dataset.tab === "charts") loadChart();
+    if (btn.dataset.tab === "history") {
+      loadHistory();
+      loadBacktestSummary();
+    }
+    if (btn.dataset.tab === "health") loadHealth(false);
+  });
+});
+
+function renderPredictionCard(p) {
+  const isUp = p.direction_display === "ขึ้น";
+  const pct = Math.max(0, Math.min(100, Number(p.p_up || 0) * 100));
+  const q = p.price_quantiles || {};
+  const fb = p.fallback_reason
+    ? `<div class="status-note warn">Fallback: ${escapeHtml(p.fallback_reason)}</div>`
+    : `<div class="status-note">ใช้โมเดลที่ล็อกครบ (ไม่มี fallback)</div>`;
+
+  return `
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">${escapeHtml(p.symbol)} — รอบ${escapeHtml(p.session_th || p.session)} (${escapeHtml(p.date)})</h3>
+          <p class="card-sub">โมเดล: ${escapeHtml(p.model_version)} · เป้าหมาย: ${escapeHtml(p.direction_target)}</p>
+        </div>
+        <span class="${isUp ? "badge-up" : "badge-notup"}">${escapeHtml(p.direction_display)}</span>
+      </div>
+
+      <div class="prob-bar-wrap">
+        <div class="prob-bar-labels">
+          <span>P(ขึ้น) = <strong>${fmtNum(p.p_up, 3)}</strong> (${pct.toFixed(1)}%)</span>
+          <span>ราคาคาด q50: <strong>${fmtNum(q.q50)} ฿</strong></span>
+        </div>
+        <div class="prob-bar-track">
+          <div class="prob-bar-fill" style="width:${pct}%"></div>
+          <div class="prob-bar-mid"></div>
+        </div>
+      </div>
+
+      <div class="metric-rows">
+        <div class="metric-item"><span>ราคาอ้างอิง P(c)</span><span>${fmtNum(p.reference_price)} ฿</span></div>
+        <div class="metric-item"><span>ที่มา P(c)</span><span>${escapeHtml(p.reference_source || "-")}</span></div>
+        <div class="metric-item"><span>ช่วง 50%</span><span>${fmtNum(q.q25)} – ${fmtNum(q.q75)}</span></div>
+        <div class="metric-item"><span>ช่วง 80%</span><span>${fmtNum(q.q10)} – ${fmtNum(q.q90)}</span></div>
+        <div class="metric-item"><span>P(ราคาเท่า P(c))</span><span>${fmtNum(p.p_eq, 3)}</span></div>
+        <div class="metric-item"><span>P(สูงกว่า P(c))</span><span>${fmtNum(p.p_higher, 3)}</span></div>
+        <div class="metric-item"><span>แหล่งแท่งวันนี้</span><span>${escapeHtml(p.data_source || "-")}</span></div>
+        <div class="metric-item"><span>cutoff</span><span>${escapeHtml((p.data_cutoff || "").slice(0, 16))}</span></div>
+      </div>
+      ${fb}
+    </div>
+  `;
+}
+
+async function loadOverview() {
+  const data = await apiGet("/api/overview");
+  state.overview = data;
+
+  document.getElementById("pill-clock").textContent = `เวลาไทย: ${data.now_bangkok}`;
+  const tr = document.getElementById("pill-trading");
+  tr.textContent = data.is_trading_day ? "วันนี้: วันทำการตลาด" : `วันนี้: วันหยุด/เสาร์-อาทิตย์ (วันทำการก่อน ${data.prev_trading_day})`;
+  tr.className = `pill ${data.is_trading_day ? "ok" : "warn"}`;
+
+  const envBadges = [];
+  envBadges.push(`<span class="pill ${data.env.has_settrade ? "ok" : "warn"}">Settrade: ${data.env.has_settrade ? "ตั้งค่าแล้ว" : "ใช้ yfinance"}</span>`);
+  envBadges.push(`<span class="pill ${data.env.has_telegram ? "ok" : ""}">Telegram: ${data.env.has_telegram ? "พร้อม" : "ไม่ตั้ง"}</span>`);
+  document.getElementById("env-badges").innerHTML = envBadges.join(" ");
+
+  const kpiHtml = data.snapshots.map((s) => {
+    const yf60 = s.sources?.yfinance?.["60m"];
+    const st1d = s.sources?.settrade?.["1d"];
+    const srcTag = st1d ? "Settrade 1d" : "yfinance 60m";
+    return `
+      <div class="card">
+        <div class="kpi-label">${escapeHtml(s.symbol)} · ปิดล่าสุด (${srcTag})</div>
+        <div class="kpi-value">${fmtNum(s.latest_close)} ฿</div>
+        <div class="card-sub">ข้อมูลถึง: ${escapeHtml(s.latest_timestamp || "-")}</div>
+        <div class="card-sub">60m: ${yf60 ? `${yf60.rows} แท่ง` : "-"}</div>
+      </div>
+    `;
+  });
+  kpiHtml.push(`
+    <div class="card">
+      <div class="kpi-label">โมเดลที่ล็อกไว้</div>
+      <div class="kpi-value">${data.locked_models_count} ช่อง</div>
+      <div class="card-sub">เช้า: ${escapeHtml(data.sessions.morning.direction_model)}</div>
+      <div class="card-sub">บ่าย: ${escapeHtml(data.sessions.afternoon.direction_model)}</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">บันทึกคำทำนาย</div>
+      <div class="kpi-value">${data.counts.live_predictions} / ${data.counts.dryrun_predictions}</div>
+      <div class="card-sub">Live Log / Dryrun Log</div>
+      <div class="card-sub">วันทำการล่าสุด: ${escapeHtml(data.prev_trading_day)}</div>
+    </div>
+  `);
+  document.getElementById("market-kpis").innerHTML = kpiHtml.join("");
+
+  const simDate = document.getElementById("sim-date");
+  if (!simDate.value) {
+    simDate.value = data.is_trading_day ? data.target_trading_day : data.prev_trading_day;
+  }
+}
+
+async function loadLatestPredictions() {
+  const data = await apiGet("/api/predictions/latest");
+  const grid = document.getElementById("latest-predictions-grid");
+  const label = document.getElementById("latest-source-label");
+  if (data.live.length) {
+    label.textContent = "แสดงผลล่าสุดจาก Log ส่งจริง (outputs/logs/predictions.jsonl)";
+    grid.innerHTML = data.live.map(renderPredictionCard).join("");
+  } else if (data.dryrun.length) {
+    label.textContent = "ยังไม่มี Live Log — แสดงผลล่าสุดจาก Dryrun (outputs/logs/dryrun/predictions.jsonl)";
+    grid.innerHTML = data.dryrun.map(renderPredictionCard).join("");
+  } else if (data.draft.length) {
+    label.textContent = "แสดงผลล่าสุดจากร่างรอบเช้า (outputs/predictions/draft/)";
+    grid.innerHTML = data.draft.map(renderPredictionCard).join("");
+  } else {
+    label.textContent = "ยังไม่มี log คำทำนายในเครื่องนี้";
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">ยังไม่มีไฟล์ log — สามารถใช้แบบฟอร์ม <strong>จำลอง / คำนวณคำทาย</strong> ด้านบนเพื่อทดลองรันโมเดลได้ทันที (เช่น วันที่ 2026-11-13 หรือ 2026-12-04)</div>`;
+  }
+}
+
+document.getElementById("btn-refresh-latest").addEventListener("click", loadLatestPredictions);
+
+document.getElementById("sim-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("sim-submit");
+  const statusEl = document.getElementById("sim-status");
+  const wrap = document.getElementById("sim-results-wrap");
+  btn.disabled = true;
+  btn.textContent = "กำลังคำนวณ...";
+  statusEl.innerHTML = `<div class="status-note">กำลังสร้าง feature และรันโมเดลที่ล็อกไว้...</div>`;
+
+  try {
+    const payload = {
+      date: document.getElementById("sim-date").value,
+      session: document.getElementById("sim-session").value,
+      now: document.getElementById("sim-now").value.trim() || null,
+      fetch: document.getElementById("sim-fetch").checked,
+      save_dryrun: document.getElementById("sim-save").checked,
+    };
+    const res = await apiPost("/api/predict/simulate", payload);
+    const savedMsg = res.saved_dryrun ? " · บันทึกลง dryrun log แล้ว" : " · โหมด Preview (ไม่เขียนไฟล์)";
+    statusEl.innerHTML = `<div class="status-note">คำนวณสำเร็จ: ${escapeHtml(res.date)} รอบ${escapeHtml(res.session_th)} (cutoff ${escapeHtml(res.now)})${savedMsg}</div>`;
+    wrap.innerHTML = `<div class="grid-2">${res.predictions.map(renderPredictionCard).join("")}</div>`;
+    if (res.saved_dryrun) {
+      loadOverview();
+      loadLatestPredictions();
+    }
+  } catch (err) {
+    statusEl.innerHTML = `<div class="status-note error">เกิดข้อผิดพลาด: ${escapeHtml(err.message)}</div>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "คำนวณคำทาย";
+  }
+});
+
+// Charts
+async function loadChart() {
+  const sym = document.getElementById("chart-symbol").value;
+  const iv = document.getElementById("chart-interval").value;
+  const limit = document.getElementById("chart-limit").value;
+  const meta = document.getElementById("chart-meta");
+  const svg = document.getElementById("price-chart");
+  try {
+    const data = await apiGet(`/api/market-bars?symbol=${encodeURIComponent(sym)}&interval=${encodeURIComponent(iv)}&limit=${limit}`);
+    state.bars = data.bars;
+    meta.textContent = `${data.symbol} · กรอบ ${data.interval} · แหล่ง ${data.source} · แสดง ${data.bars.length} แท่ง`;
+    drawCandlestickChart(svg, data.bars);
+  } catch (err) {
+    svg.innerHTML = "";
+    meta.textContent = `โหลดกราฟไม่ได้: ${err.message}`;
+  }
+}
+
+function drawCandlestickChart(svg, bars) {
+  if (!bars.length) {
+    svg.innerHTML = "";
+    return;
+  }
+  const W = 960;
+  const H = 360;
+  const padL = 62;
+  const padR = 16;
+  const padT = 18;
+  const padB = 34;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const lows = bars.map((b) => Number(b.low ?? b.close));
+  const highs = bars.map((b) => Number(b.high ?? b.close));
+  let minP = Math.min(...lows);
+  let maxP = Math.max(...highs);
+  const span = Math.max(maxP - minP, 0.5);
+  minP -= span * 0.06;
+  maxP += span * 0.06;
+
+  const yOf = (p) => padT + ((maxP - p) / (maxP - minP)) * plotH;
+  const step = plotW / bars.length;
+  const candleW = Math.max(2, Math.min(10, step * 0.65));
+
+  let parts = [];
+  // Gridlines
+  for (let i = 0; i <= 4; i++) {
+    const val = minP + ((maxP - minP) * i) / 4;
+    const y = yOf(val);
+    parts.push(`<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#1f2a3e" stroke-width="1" />`);
+    parts.push(`<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#8294ae" font-size="11">${val.toFixed(2)}</text>`);
+  }
+
+  // X labels
+  const tickCount = Math.min(6, bars.length);
+  for (let i = 0; i < tickCount; i++) {
+    const idx = Math.min(bars.length - 1, Math.floor((i * (bars.length - 1)) / Math.max(1, tickCount - 1)));
+    const x = padL + (idx + 0.5) * step;
+    const label = bars[idx].timestamp.slice(5, 16);
+    parts.push(`<text x="${x}" y="${H - 10}" text-anchor="middle" fill="#8294ae" font-size="11">${escapeHtml(label)}</text>`);
+  }
+
+  // Candles
+  bars.forEach((b, idx) => {
+    const o = Number(b.open ?? b.close);
+    const h = Number(b.high ?? b.close);
+    const l = Number(b.low ?? b.close);
+    const c = Number(b.close);
+    const x = padL + (idx + 0.5) * step;
+    const color = c >= o ? "#22c55e" : "#f43f5e";
+    const yH = yOf(h);
+    const yL = yOf(l);
+    const yO = yOf(o);
+    const yC = yOf(c);
+    const top = Math.min(yO, yC);
+    const rectH = Math.max(1.5, Math.abs(yO - yC));
+
+    parts.push(`<line x1="${x}" y1="${yH}" x2="${x}" y2="${yL}" stroke="${color}" stroke-width="1.3" />`);
+    parts.push(`<rect x="${x - candleW / 2}" y="${top}" width="${candleW}" height="${rectH}" fill="${color}" rx="1" />`);
+    parts.push(`<rect class="hover-hit" data-idx="${idx}" x="${padL + idx * step}" y="${padT}" width="${step}" height="${plotH}" fill="transparent" />`);
+  });
+
+  svg.innerHTML = parts.join("");
+  svg.querySelectorAll(".hover-hit").forEach((el) => {
+    el.addEventListener("mouseenter", () => {
+      const b = bars[Number(el.dataset.idx)];
+      document.getElementById("chart-hover-info").innerHTML =
+        `<strong>${escapeHtml(b.timestamp)}</strong> · O: ${fmtNum(b.open)} · H: ${fmtNum(b.high)} · L: ${fmtNum(b.low)} · C: <strong>${fmtNum(b.close)}</strong> · Vol: ${Number(b.volume || 0).toLocaleString()}`;
+    });
+  });
+}
+
+["chart-symbol", "chart-interval", "chart-limit"].forEach((id) => {
+  document.getElementById(id).addEventListener("change", loadChart);
+});
+
+// History & Scoring
+async function loadHistory() {
+  const mode = document.getElementById("history-mode").value;
+  const data = await apiGet(`/api/history?mode=${encodeURIComponent(mode)}&limit=100`);
+  const kpiWrap = document.getElementById("history-summary-kpis");
+  const tableWrap = document.getElementById("history-table-wrap");
+
+  const all = (data.summary || []).find((r) => r.group === "ALL");
+  kpiWrap.innerHTML = [
+    `<div class="card"><div class="kpi-label">จำนวนคำทาย / รู้ผลแล้ว</div><div class="kpi-value">${data.total} / ${data.scored}</div></div>`,
+    `<div class="card"><div class="kpi-label">แม่นยำ (ขึ้น/ไม่ขึ้น)</div><div class="kpi-value">${all ? fmtPct(all.acc_up_notup) : "-"}</div></div>`,
+    `<div class="card"><div class="kpi-label">MAE / RMSE ราคา (บาท)</div><div class="kpi-value">${all ? `${fmtNum(all.mae_baht, 2)} / ${fmtNum(all.rmse_baht, 2)}` : "-"}</div></div>`,
+    `<div class="card"><div class="kpi-label">Coverage 50% / 80%</div><div class="kpi-value">${all ? `${fmtPct(all.coverage50, 0)} / ${fmtPct(all.coverage80, 0)}` : "-"}</div></div>`,
+  ].join("");
+
+  if (!data.records.length) {
+    tableWrap.innerHTML = `<div class="empty-state">ยังไม่มีประวัติในโหมด <strong>${escapeHtml(mode)}</strong></div>`;
+    return;
+  }
+
+  const rowsHtml = data.records.map((r) => {
+    const q = r.price_quantiles || {};
+    const act = r.actual;
+    const actDir = act ? act.direction : "-";
+    const actPrice = act ? fmtNum(act.p_end) : "-";
+    const hitBadge = act
+      ? act.correct_up_notup
+        ? `<span class="pill ok">ถูก</span>`
+        : `<span class="pill fail">ผิด</span>`
+      : `<span class="pill">รอผล</span>`;
+    return `
+      <tr>
+        <td>${escapeHtml(r.date)}</td>
+        <td>${escapeHtml(r.session_th)}</td>
+        <td><strong>${escapeHtml(r.symbol)}</strong></td>
+        <td><span class="${r.direction_display === "ขึ้น" ? "badge-up" : "badge-notup"}">${escapeHtml(r.direction_display)}</span></td>
+        <td>${fmtNum(r.p_up, 3)}</td>
+        <td>${fmtNum(r.reference_price)}</td>
+        <td>${fmtNum(q.q50)}</td>
+        <td>${fmtNum(q.q25)}–${fmtNum(q.q75)}</td>
+        <td>${escapeHtml(actDir)} (${actPrice})</td>
+        <td>${hitBadge}</td>
+        <td>${escapeHtml(r.fallback_reason || "-")}</td>
+      </tr>
+    `;
+  }).join("");
+
+  tableWrap.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th>วันที่</th><th>รอบ</th><th>หุ้น</th><th>ทาย</th><th>P(ขึ้น)</th>
+          <th>P(c)</th><th>ราคาคาด</th><th>ช่วง 50%</th><th>ผลจริง</th><th>สถานะ</th><th>หมายเหตุ</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+  `;
+}
+
+async function loadBacktestSummary() {
+  const data = await apiGet("/api/backtest-summary");
+  const box = document.getElementById("backtest-tables");
+  let html = "";
+  if (data.financial.length) {
+    const rows = data.financial.map((r) => `
+      <tr>
+        <td>${escapeHtml(r.strategy || r.name || Object.values(r)[0])}</td>
+        <td>${fmtNum(r.n_trades ?? r.n, 0)}</td>
+        <td>${fmtPct(r.xirr)}</td>
+        <td>${fmtNum(r.sharpe, 2)}</td>
+        <td>${fmtPct(r.max_dd)}</td>
+      </tr>
+    `).join("");
+    html += `
+      <h3 class="card-title mb-12">ผลจำลองการเงิน (results/financial/metrics.csv)</h3>
+      <div class="table-wrap mb-12">
+        <table>
+          <thead><tr><th>กลยุทธ์</th><th>จำนวนรายการ</th><th>XIRR</th><th>Sharpe</th><th>Max Drawdown</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    `;
+  }
+  if (!html) {
+    html = `<div class="empty-state">ไม่พบไฟล์สรุป backtest ใน results/</div>`;
+  }
+  box.innerHTML = html;
+}
+
+document.getElementById("history-mode").addEventListener("change", loadHistory);
+document.getElementById("btn-refresh-history").addEventListener("click", loadHistory);
+
+// Health & Fetch
+async function loadHealth(checkSettrade = false) {
+  const data = await apiGet(`/api/health?check_settrade=${checkSettrade}`);
+  const pill = document.getElementById("pill-health");
+  pill.textContent = data.ready ? "สถานะระบบ: พร้อมใช้งาน" : `สถานะระบบ: พบ ${data.n_fail} FAIL`;
+  pill.className = `pill ${data.ready ? "ok" : "fail"}`;
+
+  document.getElementById("health-targets").textContent =
+    `เตรียมรอบเช้า: ${data.morning_target} · รอบบ่าย: ${data.afternoon_target}`;
+
+  const rows = data.checks.map((c) => {
+    const cls = c.status === "PASS" ? "ok" : c.status === "WARN" ? "warn" : "fail";
+    return `
+      <tr>
+        <td>${escapeHtml(c.check)}</td>
+        <td><span class="pill ${cls}">${escapeHtml(c.status)}</span></td>
+        <td>${escapeHtml(c.detail)}</td>
+      </tr>
+    `;
+  }).join("");
+  document.getElementById("health-table-wrap").innerHTML = `
+    <table>
+      <thead><tr><th>รายการตรวจ</th><th>สถานะ</th><th>รายละเอียด</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
+
+async function runFetch(source) {
+  const box = document.getElementById("fetch-result-box");
+  box.innerHTML = `<div class="status-note">กำลังดึงข้อมูลจาก ${escapeHtml(source)}...</div>`;
+  try {
+    const res = await apiPost("/api/data/fetch", { source, intervals: ["1d", "60m", "1m"] });
+    const lines = res.results.map((r) =>
+      r.ok
+        ? `${r.source} ${r.symbol} ${r.interval}: +${r.added} แท่ง (ล่าสุด ${r.last_timestamp || "-"})`
+        : `${r.source} ${r.symbol || ""} ${r.interval || ""}: ล้ม (${r.error})`
+    );
+    box.innerHTML = `<div class="status-note">${lines.map(escapeHtml).join("<br>")}</div>`;
+    loadOverview();
+  } catch (err) {
+    box.innerHTML = `<div class="status-note error">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+document.getElementById("btn-fetch-yf").addEventListener("click", () => runFetch("yfinance"));
+document.getElementById("btn-fetch-st").addEventListener("click", () => runFetch("settrade"));
+document.getElementById("btn-health-basic").addEventListener("click", () => loadHealth(false));
+document.getElementById("btn-health-settrade").addEventListener("click", () => loadHealth(true));
+
+// Init
+(async function init() {
+  try {
+    await Promise.all([loadOverview(), loadLatestPredictions(), loadHealth(false)]);
+  } catch (err) {
+    console.error(err);
+  }
+})();
+

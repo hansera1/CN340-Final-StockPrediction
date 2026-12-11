@@ -137,7 +137,8 @@ data/raw/yfinance/  แท่ง KBANK / ADVANC จาก yfinance (1m, 5m, 15m,
 data/raw/settrade/  ข้อมูล Settrade (ไม่อยู่ใน repo · สร้างเองด้วย 00_fetch_settrade.py)
 data/external/      calendar.csv (วันหยุด วัน XD)
 src/forecast/       โค้ดหลัก: data/ labels/ features/ models/ evaluation/ live/
-scripts/            ระบบวันจริง เรียงตามเลข 00 (ดึงข้อมูล) → 05 (ทำนาย) → 06 (ให้คะแนน) → 08 (ตรวจความพร้อม) → 14
+web/                เว็บแอป (FastAPI backend + หน้า Dashboard ใน web/static/)
+scripts/            ระบบวันจริง เรียงตามเลข 00 (ดึงข้อมูล) → 05 (ทำนาย) → 06 (ให้คะแนน) → 08 (ตรวจความพร้อม) → 14 · run_web.sh (เปิดเว็บ)
 experiments/        การทดลองทุกรอบ · ดู experiments/README.md
 results/            เกณฑ์ ผล และข้อสรุปของทุกการทดลอง · ดู results/README.md
 outputs/models/     โมเดลที่ล็อก · ดู outputs/models/MODELS.md · ไฟล์อื่นใน outputs/ สร้างตอนรัน
@@ -152,3 +153,36 @@ docs/               คู่มือ (01–08), live_runbook.md, vm_setup.md, 
 - **ปันผลวัน XD:** backtest ราคาไม่ได้หักปันผล แต่ระบบจริงหัก (วัน XD 11 แถวคิดเป็น 7.45% ของค่าคลาดกำลังสองของโมเดลราคารอบเช้า · [`results/e27_report.md`](results/e27_report.md))
 - **ข้อมูลใน repo จบที่ 4 ธ.ค. 2026:** สคริปต์ดึงส่วนที่ขาดเองตอนรัน (ต้องต่ออินเทอร์เน็ต)
 - **วันหยุดตลาด:** `data/external/calendar.csv` มีวันหยุดถึงสิ้นปี 2027 (ถึง ต.ค. 2026 สร้างจากวันที่ไม่มีแท่ง Settrade · หลังจากนั้นจากปฏิทินทางการของตลาดหลักทรัพย์ ดูคอลัมน์ `source`) · ถ้าตลาดประกาศวันหยุดเพิ่ม ต้องเพิ่มเอง
+
+## 12. ใช้งานผ่านหน้าเว็บ (Web Dashboard)
+
+ติดตั้งแพ็กเกจเพิ่มเติมสำหรับเว็บ (ใช้เวอร์ชันเดียวกับ `requirements-live.txt` + FastAPI / Uvicorn):
+
+```bash
+pip install -r requirements-web.txt
+```
+
+เปิดเซิร์ฟเวอร์จากโฟลเดอร์โปรเจกต์:
+
+```bash
+# Linux / macOS
+./scripts/run_web.sh
+
+# หรือรันผ่าน uvicorn โดยตรง (Windows / Linux / macOS)
+.venv/bin/uvicorn web.app:app --host 127.0.0.1 --port 8000
+
+# เปลี่ยนพอร์ตหรือเปิดให้เครื่องอื่นในวง LAN เข้าดูได้
+HOST=0.0.0.0 PORT=8080 ./scripts/run_web.sh
+```
+
+เปิดเบราว์เซอร์ไปที่:
+
+- `http://127.0.0.1:8000` — หน้า Dashboard (ภาพรวม & จำลองคำทาย Preview/Replay, กราฟแท่งเทียน, ประวัติ & คะแนน, ตรวจความพร้อม & อัปเดตข้อมูล)
+- `http://127.0.0.1:8000/docs` — หน้าทดสอบ API (FastAPI)
+
+ข้อควรระวัง:
+
+- ปุ่ม **คำนวณคำทาย** บนเว็บทำงานแบบ Preview/Replay และไม่เขียนทับ log ส่งจริง (`outputs/logs/predictions.jsonl`)
+- หากมี VM รัน Settrade หลักอยู่ ให้หลีกเลี่ยงการกดอัปเดตหรือตรวจ Settrade API บนเว็บพร้อมกัน เพราะบัญชีเดียวกันจะตัด session อีกเครื่อง (`Status[Kicked]` / `U-102`)
+
+ทดสอบส่วนเว็บด้วย `python -m pytest tests/test_web.py -q`

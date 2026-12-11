@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CN340 — ระบบพยากรณ์หุ้น KBANK &amp; ADVANC</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">SET</div>
+        <div>
+          <h1>CN340 Stock Forecast — KBANK &amp; ADVANC</h1>
+          <p>โมเดลที่ล็อกไว้: เช้า E12 (fd_lr) · บ่าย E15 (MLP) · ราคา PR-A + ช่วง quantile</p>
+        </div>
+      </div>
+      <div class="topbar-meta">
+        <span class="pill info" id="pill-clock">เวลาไทย: --</span>
+        <span class="pill" id="pill-trading">ตลาด: --</span>
+        <span class="pill" id="pill-health">สถานะระบบ: กำลังตรวจ...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="disclaimer">
+      <span><strong>หมายเหตุ:</strong> โครงงานวิชาการ CN340 — ผลทำนายใช้เพื่อการศึกษาและประเมินผลโมเดลเท่านั้น <strong>ไม่ใช่คำแนะนำการลงทุน</strong></span>
+      <span id="env-badges"></span>
+    </div>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="dashboard">ภาพรวม &amp; จำลองคำทาย</button>
+      <button class="tab-btn" data-tab="charts">กราฟราคา</button>
+      <button class="tab-btn" data-tab="history">ประวัติ &amp; ความแม่นยำ</button>
+      <button class="tab-btn" data-tab="health">ความพร้อมระบบ &amp; ข้อมูล</button>
+    </nav>
+
+    <!-- TAB 1: Dashboard & Simulator -->
+    <section id="tab-dashboard" class="tab-panel active">
+      <div class="grid-4 mb-12" id="market-kpis"></div>
+
+      <div class="card mb-12">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">จำลอง / คำนวณคำทาย (Preview / Replay)</h2>
+            <p class="card-sub">ใช้โมเดลที่ล็อกและกติกาใน <code>rules.yaml</code> (ไม่มีการแก้ log ส่งจริง)</p>
+          </div>
+        </div>
+        <form id="sim-form" class="form-row">
+          <div class="field">
+            <label for="sim-date">วันที่ (YYYY-MM-DD)</label>
+            <input type="date" id="sim-date" required />
+          </div>
+          <div class="field">
+            <label for="sim-session">รอบ</label>
+            <select id="sim-session">
+              <option value="morning">เช้า (cutoff 08:30 → ส่งก่อน 09:00)</option>
+              <option value="afternoon">บ่าย (cutoff 12:35 → ส่งก่อน 13:00)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sim-now">จำลองเวลา (ไม่ใส่ = cutoff)</label>
+            <input type="text" id="sim-now" placeholder="เช่น 2026-11-13 08:30" />
+          </div>
+          <label class="checkbox-field">
+            <input type="checkbox" id="sim-fetch" />
+            ดึงข้อมูล yfinance ล่าสุดก่อนทำนาย
+          </label>
+          <label class="checkbox-field">
+            <input type="checkbox" id="sim-save" />
+            บันทึกลง dryrun log
+          </label>
+          <button type="submit" class="btn" id="sim-submit">คำนวณคำทาย</button>
+        </form>
+        <div id="sim-status"></div>
+      </div>
+
+      <div id="sim-results-wrap" class="mb-12"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">ผลทำนายล่าสุดในระบบ</h2>
+            <p class="card-sub" id="latest-source-label">อ่านจาก log ส่งจริง / dryrun / ร่างรอบเช้า</p>
+          </div>
+          <button class="btn btn-secondary" id="btn-refresh-latest">รีเฟรช</button>
+        </div>
+        <div id="latest-predictions-grid" class="grid-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Charts -->
+    <section id="tab-charts" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">กราฟแท่งเทียนย้อนหลัง (OHLC)</h2>
+            <p class="card-sub" id="chart-meta">เลือกหุ้นและกรอบเวลาจากข้อมูลจริงใน <code>data/raw/</code></p>
+          </div>
+          <div class="form-row">
+            <select id="chart-symbol">
+              <option value="KBANK">KBANK</option>
+              <option value="ADVANC">ADVANC</option>
+            </select>
+            <select id="chart-interval">
+              <option value="60m">60 นาที (หลัก)</option>
+              <option value="1d">รายวัน (1d)</option>
+              <option value="30m">30 นาที</option>
+              <option value="15m">15 นาที</option>
+              <option value="5m">5 นาที</option>
+              <option value="1m">1 นาที</option>
+            </select>
+            <select id="chart-limit">
+              <option value="60">60 แท่งล่าสุด</option>
+              <option value="120" selected>120 แท่งล่าสุด</option>
+              <option value="240">240 แท่งล่าสุด</option>
+            </select>
+          </div>
+        </div>
+        <div class="chart-box">
+          <svg id="price-chart" class="price-chart" viewBox="0 0 960 360" preserveAspectRatio="none"></svg>
+        </div>
+        <div id="chart-hover-info" class="status-note">เลื่อนเมาส์บนแท่งเทียนเพื่อดูราคา Open / High / Low / Close</div>
+      </div>
+    </section>
+
+    <!-- TAB 3: History & Accuracy -->
+    <section id="tab-history" class="tab-panel">
+      <div class="card mb-12">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">ประวัติคำทำนายและผลประเมินเทียบราคาจริง</h2>
+            <p class="card-sub">คำนวณคะแนนด้วยกติกาเดียวกับ <code>scripts/06_score_live.py</code></p>
+          </div>
+          <div class="form-row">
+            <select id="history-mode">
+              <option value="live">Log ส่งจริง (outputs/logs/predictions.jsonl)</option>
+              <option value="dryrun">Dryrun / Replay (outputs/logs/dryrun/predictions.jsonl)</option>
+            </select>
+            <button class="btn btn-secondary" id="btn-refresh-history">โหลดใหม่</button>
+          </div>
+        </div>
+        <div id="history-summary-kpis" class="grid-4 mb-12"></div>
+        <div class="table-wrap" id="history-table-wrap"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">สรุปผล Walk-Forward และ Backtest จากเอกสารผลลัพธ์</h2>
+            <p class="card-sub">อ่านจาก <code>results/decision_4slots.csv</code> และ <code>results/financial/metrics.csv</code></p>
+          </div>
+        </div>
+        <div id="backtest-tables"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Health & Data -->
+    <section id="tab-health" class="tab-panel">
+      <div class="card mb-12">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">อัปเดตข้อมูลตลาด</h2>
+            <p class="card-sub">ดึงแท่งราคาส่วนที่ขาดแบบไม่ทับข้อมูลเดิม (<code>merge_into_raw</code>)</p>
+          </div>
+          <div class="form-row">
+            <button class="btn" id="btn-fetch-yf">อัปเดต yfinance (1d, 60m, 1m)</button>
+            <button class="btn btn-secondary" id="btn-fetch-st">อัปเดต Settrade (ต้องมี .env)</button>
+          </div>
+        </div>
+        <div class="status-note warn">
+          คำเตือน Settrade: บัญชีเดียวกัน login พร้อมกันหลายเครื่องจะตัด session ของเครื่องหลัก (<code>U-102 / Kicked</code>) หากมี VM รันอยู่ให้ใช้เฉพาะ <strong>yfinance</strong> บนหน้าเว็บ
+        </div>
+        <div id="fetch-result-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">ตรวจสอบความพร้อมของเครื่อง (08_check_ready)</h2>
+            <p class="card-sub" id="health-targets">เป้าหมายรอบถัดไป: --</p>
+          </div>
+          <div class="form-row">
+            <button class="btn btn-secondary" id="btn-health-basic">ตรวจความพร้อม</button>
+            <button class="btn btn-secondary" id="btn-health-settrade">ตรวจรวม Settrade API</button>
+          </div>
+        </div>
+        <div class="table-wrap" id="health-table-wrap"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
+

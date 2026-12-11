@@ -1,0 +1,6 @@
+# Web server + API dependencies (extends requirements-live.txt with pinned ML/pickle versions)
+-r requirements-live.txt
+fastapi>=0.115.0
+uvicorn>=0.32.0
+httpx>=0.27.0
+
