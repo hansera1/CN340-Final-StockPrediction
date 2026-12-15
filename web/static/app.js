@@ -296,9 +296,21 @@ function drawCandlestickChart(svg, bars) {
 });
 
 // History & Scoring
+let historyFallbackDone = false;
+
 async function loadHistory() {
-  const mode = document.getElementById("history-mode").value;
-  const data = await apiGet(`/api/history?mode=${encodeURIComponent(mode)}&limit=100`);
+  const select = document.getElementById("history-mode");
+  let mode = select.value;
+  let data = await apiGet(`/api/history?mode=${encodeURIComponent(mode)}&limit=100`);
+  let fellBack = false;
+  // A fresh clone has no VM log (gitignored: it holds Settrade prices) -> fall back to dryrun once.
+  if (mode === "vm" && data.missing_path && !historyFallbackDone) {
+    historyFallbackDone = true;
+    select.value = "dryrun";
+    mode = "dryrun";
+    data = await apiGet(`/api/history?mode=dryrun&limit=100`);
+    fellBack = true;
+  }
   const kpiWrap = document.getElementById("history-summary-kpis");
   const tableWrap = document.getElementById("history-table-wrap");
 
@@ -310,8 +322,15 @@ async function loadHistory() {
     `<div class="card"><div class="kpi-label">Coverage 50% / 80%</div><div class="kpi-value">${all ? `${fmtPct(all.coverage50, 0)} / ${fmtPct(all.coverage80, 0)}` : "-"}</div></div>`,
   ].join("");
 
+  const vmNote = fellBack
+    ? `<div class="status-note warn">ไม่พบ log ส่งจริงจาก VM ในเครื่องนี้ (<code>outputs/vm_final/</code> ไม่อยู่ใน repo เพราะมีราคาจาก Settrade) จึงแสดง Dryrun แทน</div>`
+    : "";
   if (!data.records.length) {
-    tableWrap.innerHTML = `<div class="empty-state">ยังไม่มีประวัติในโหมด <strong>${escapeHtml(mode)}</strong></div>`;
+    const why = data.missing_path
+      ? `ไม่พบไฟล์ <code>${escapeHtml(data.missing_path)}</code>` +
+        (mode === "vm" ? " — ไฟล์นี้มีเฉพาะเครื่องที่ดึง log จาก VM ไว้ (ไม่อยู่ใน repo)" : " — ลองจำลองคำทายแล้วติ๊ก \"บันทึกลง dryrun log\"")
+      : `ยังไม่มีประวัติในโหมด <strong>${escapeHtml(mode)}</strong>`;
+    tableWrap.innerHTML = `${vmNote}<div class="empty-state">${why}</div>`;
     return;
   }
 
@@ -342,7 +361,7 @@ async function loadHistory() {
     `;
   }).join("");
 
-  tableWrap.innerHTML = `
+  tableWrap.innerHTML = `${vmNote}
     <table>
       <thead>
         <tr>
@@ -373,6 +392,27 @@ let backtestData = null;
 function feeLabel(v) {
   return String(v).startsWith("0.0000") ? "ไม่คิด" : String(v).replace("0.1680%", "0.168%");
 }
+
+const GLOSSARY_HTML = `
+  <details class="glossary">
+    <summary>คำย่อในตาราง (กดเพื่อดู)</summary>
+    <table>
+      <tbody>
+        <tr><td><strong>A-ud</strong></td><td>โมเดลทิศทางรอบเช้าที่ล็อกไว้: E12 <code>fd_lr</code> (Logistic Regression + bagging 20 ชุด) ใช้เป็นค่าตั้งต้นของช่องทิศทาง</td></tr>
+        <tr><td><strong>PR-A</strong></td><td>โมเดลราคาที่ล็อกไว้: E9FLAT <code>aprice_lr</code> + <code>pprice_lr</code> กับกฎค่ามัธยฐาน (P(c) ± 1 ช่องราคา)</td></tr>
+        <tr><td><strong>E14 D</strong></td><td>ฝึกรวมสองหุ้นสองรอบ (ใส่ตัวแปรบอกหุ้นและรอบ) แล้วปรับต่อแยกแต่ละรอบ</td></tr>
+        <tr><td><strong>E14 D+C</strong></td><td>เหมือน D แต่ปรับต่อด้วยเฉพาะแถวที่ช่องราคาเป็น 1 บาท</td></tr>
+        <tr><td><strong>E15 ENS-w</strong></td><td>รวม 7 โมเดล (LR, ElasticNet, LightGBM, XGBoost, Random Forest, SVM, MLP) ถ่วงน้ำหนักตามผล inner CV</td></tr>
+        <tr><td><strong>E15 mlp</strong></td><td>neural network เล็ก (≤ 2 ชั้น ชั้นละ ≤ 16 โหนด) · ตัวที่ใช้ส่งจริงรอบบ่าย</td></tr>
+        <tr><td><strong>E17a PR-D</strong></td><td>วิธีแบบ E14 D กับโมเดลราคา</td></tr>
+        <tr><td><strong>E17b ENS-top / mlp</strong></td><td>วิธีแบบ E15 กับโมเดลราคา · ENS-top = เฉลี่ยเฉพาะโมเดลที่ inner CV ดีกว่า baseline</td></tr>
+        <tr><td><strong>PR-mean</strong></td><td>ราคาเฉลี่ยถ่วงด้วยความน่าจะเป็น ไม่ปัดเป็นช่องราคา</td></tr>
+        <tr><td><strong>CI 99.7%</strong></td><td>ช่วงความเชื่อมั่นจาก block bootstrap รายวัน · ทั้งช่วงติดลบ = ตัวแทนดีกว่าค่าตั้งต้นอย่างมีนัยสำคัญ</td></tr>
+        <tr><td><strong>log loss / MAE</strong></td><td>ค่าความคลาดของความน่าจะเป็น / ของราคา (บาท) · ยิ่งต่ำยิ่งดี</td></tr>
+        <tr><td><strong>XIRR / Sharpe</strong></td><td>ผลตอบแทนต่อปี / ผลตอบแทนเทียบความผันผวน</td></tr>
+      </tbody>
+    </table>
+  </details>`;
 
 // Sharpe from a handful of trades is meaningless (afternoon S1 trades once). B2 holds every day, so keep it.
 function fewTrades(r) {
@@ -451,6 +491,8 @@ async function loadBacktestSummary() {
   }
   if (!html) {
     html = `<div class="empty-state">ไม่พบไฟล์สรุป backtest ใน results/</div>`;
+  } else {
+    html = GLOSSARY_HTML + html;
   }
   box.innerHTML = html;
   if (data.financial.length) {

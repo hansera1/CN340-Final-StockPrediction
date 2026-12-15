@@ -226,8 +226,12 @@ def get_history(mode: str = "live", limit: int = 100) -> dict[str, Any]:
         "vm": OUTPUT_DIR / "vm_final" / "outputs" / "logs" / "predictions.jsonl",
     }
     log_path = log_paths.get(mode, log_paths["live"])
+    if mode == "vm" and not log_path.exists():
+        # Public copy in the repo: same predictions, Settrade reference prices removed.
+        log_path = ROOT / "results" / "live_vm" / "predictions_public.jsonl"
     if not log_path.exists():
-        return {"mode": mode, "total": 0, "scored": 0, "summary": [], "records": []}
+        return {"mode": mode, "total": 0, "scored": 0, "summary": [], "records": [],
+                "missing_path": Path(os.path.relpath(log_path, ROOT)).as_posix()}
 
     raw_rows = read_logs(log_path)
     if not raw_rows:
@@ -247,7 +251,12 @@ def get_history(mode: str = "live", limit: int = 100) -> dict[str, Any]:
         columns={"date_dt": "date"}
     ).join(zq)
     preds["answer"] = logs["direction"].map({"ขึ้น": 1, "ลง": -1, "ไม่ขึ้น": -1, "เท่าเดิม": 0})
-    preds["p_ref"] = logs["reference_price"]
+    if "reference_price" in logs:
+        preds["p_ref"] = logs["reference_price"]
+    else:
+        # Public VM log: reference_price removed; recover it from the q50 price and q50 log-return.
+        pq50 = logs["price_quantiles"].map(lambda q: q.get("q50") if isinstance(q, dict) else np.nan)
+        preds["p_ref"] = pq50 / np.exp(zq["q50"])
     preds["point_price"] = logs["point_price"]
 
     labels = pd.concat([_score_labels(s, rules) for s in rules["symbols"]], ignore_index=True)
