@@ -146,7 +146,7 @@ def get_overview() -> dict[str, Any]:
             "price_models": {"eq": eq_s, "up": up_s},
         }
 
-    live_log = OUTPUT_DIR / "logs" / "predictions.jsonl"
+    live_log = vm_log_path()
     dry_log = OUTPUT_DIR / "logs" / "dryrun" / "predictions.jsonl"
     live_rows = read_logs(live_log) if live_log.exists() else []
     dry_rows = read_logs(dry_log) if dry_log.exists() else []
@@ -170,23 +170,36 @@ def get_overview() -> dict[str, Any]:
     })
 
 
+def vm_log_path() -> Path:
+    """VM live log: local full copy (gitignored) if present, else the public copy in results/."""
+    full = OUTPUT_DIR / "vm_final" / "outputs" / "logs" / "predictions.jsonl"
+    return full if full.exists() else ROOT / "results" / "live_vm" / "predictions_public.jsonl"
+
+
 def _format_prediction_record(rec: dict) -> dict[str, Any]:
     out = dict(rec)
+    if out.get("reference_price") is None:
+        # Public VM log drops reference_price; it equals the q50 price / exp(q50 log-return).
+        pq, zq = out.get("price_quantiles") or {}, out.get("z_quantiles") or {}
+        if pq.get("q50") is not None and zq.get("q50") is not None:
+            out["reference_price"] = float(pq["q50"]) / math.exp(float(zq["q50"]))
     out["direction_display"] = show_direction(rec.get("direction", ""))
     out["session_th"] = SESSION_TH.get(rec.get("session", ""), rec.get("session", ""))
     return clean_value(out)
 
 
 def get_latest_predictions() -> dict[str, Any]:
-    """Return latest predictions from live log, dryrun log, and draft files."""
-    def latest_from_jsonl(path: Path) -> list[dict[str, Any]]:
+    """Return the latest VM submission, the most recent dryrun run, and the latest morning draft."""
+    def latest_from_jsonl(path: Path, by_run_time: bool = False) -> list[dict[str, Any]]:
         if not path.exists():
             return []
         rows = read_logs(path)
         if not rows:
             return []
         df = pd.DataFrame(rows)
-        latest_key = df.sort_values(["date", "generated_at"]).iloc[-1]
+        # VM log: latest target date. Dryrun: the run made most recently (e.g. a just-simulated past date).
+        order = ["generated_at"] if by_run_time else ["date", "generated_at"]
+        latest_key = df.sort_values(order).iloc[-1]
         sub = df[(df["date"] == latest_key["date"]) & (df["session"] == latest_key["session"])]
         sub = sub.sort_values("generated_at").drop_duplicates("symbol", keep="last")
         return [_format_prediction_record(r) for r in sub.to_dict("records")]
@@ -199,8 +212,8 @@ def get_latest_predictions() -> dict[str, Any]:
             drafts = [_format_prediction_record(r) for r in read_logs(jsonl_files[-1])]
 
     return {
-        "live": latest_from_jsonl(OUTPUT_DIR / "logs" / "predictions.jsonl"),
-        "dryrun": latest_from_jsonl(OUTPUT_DIR / "logs" / "dryrun" / "predictions.jsonl"),
+        "vm": latest_from_jsonl(vm_log_path()),
+        "dryrun": latest_from_jsonl(OUTPUT_DIR / "logs" / "dryrun" / "predictions.jsonl", by_run_time=True),
         "draft": drafts,
     }
 
@@ -222,13 +235,9 @@ def get_history(mode: str = "live", limit: int = 100) -> dict[str, Any]:
     log_paths = {
         "live": OUTPUT_DIR / "logs" / "predictions.jsonl",
         "dryrun": OUTPUT_DIR / "logs" / "dryrun" / "predictions.jsonl",
-        # Local copy of the VM's live log (gitignored, pulled before the VM was shut down).
-        "vm": OUTPUT_DIR / "vm_final" / "outputs" / "logs" / "predictions.jsonl",
+        "vm": vm_log_path(),
     }
     log_path = log_paths.get(mode, log_paths["live"])
-    if mode == "vm" and not log_path.exists():
-        # Public copy in the repo: same predictions, Settrade reference prices removed.
-        log_path = ROOT / "results" / "live_vm" / "predictions_public.jsonl"
     if not log_path.exists():
         return {"mode": mode, "total": 0, "scored": 0, "summary": [], "records": [],
                 "missing_path": Path(os.path.relpath(log_path, ROOT)).as_posix()}

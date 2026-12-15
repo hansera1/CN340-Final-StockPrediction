@@ -33,7 +33,7 @@ def test_overview_endpoint():
 def test_latest_and_history_endpoints():
     res_latest = client.get("/api/predictions/latest")
     assert res_latest.status_code == 200
-    assert set(res_latest.json().keys()) == {"live", "dryrun", "draft"}
+    assert set(res_latest.json().keys()) == {"vm", "dryrun", "draft"}
 
     res_hist = client.get("/api/history?mode=live")
     assert res_hist.status_code == 200

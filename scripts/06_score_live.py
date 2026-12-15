@@ -54,7 +54,11 @@ def main():
     zq = pd.json_normalize(logs["z_quantiles"]).set_index(logs.index)
     preds = logs[["date", "symbol", "session", "p_up", "model_version", "fallback_reason"]].join(zq)
     preds["answer"] = logs["direction"].map({"ขึ้น": 1, "ลง": -1, "ไม่ขึ้น": -1, "เท่าเดิม": 0})   # "ลง" = log ก่อน 8 พ.ย.
-    preds["p_ref"] = logs["reference_price"]
+    if "reference_price" in logs:
+        preds["p_ref"] = logs["reference_price"]
+    else:   # log สาธารณะใน results/live_vm/ ตัด reference_price ออก → คำนวณกลับจาก q50 ราคา / exp(q50 z)
+        pq50 = logs["price_quantiles"].map(lambda q: q.get("q50") if isinstance(q, dict) else np.nan)
+        preds["p_ref"] = pq50 / np.exp(zq["q50"])
     preds["point_price"] = logs["point_price"]
     preds["direction_target"] = logs["direction_target"] if "direction_target" in logs else "up_down"
     preds["direction_target"] = preds["direction_target"].fillna("up_down")

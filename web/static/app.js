@@ -133,7 +133,7 @@ async function loadOverview() {
     <div class="card">
       <div class="kpi-label">บันทึกคำทำนาย</div>
       <div class="kpi-value">${data.counts.live_predictions} / ${data.counts.dryrun_predictions}</div>
-      <div class="card-sub">Live Log / Dryrun Log</div>
+      <div class="card-sub">ส่งจริงจาก VM / Dryrun</div>
       <div class="card-sub">วันทำการล่าสุด: ${escapeHtml(data.prev_trading_day)}</div>
     </div>
   `);
@@ -149,11 +149,11 @@ async function loadLatestPredictions() {
   const data = await apiGet("/api/predictions/latest");
   const grid = document.getElementById("latest-predictions-grid");
   const label = document.getElementById("latest-source-label");
-  if (data.live.length) {
-    label.textContent = "แสดงผลล่าสุดจาก Log ส่งจริง (outputs/logs/predictions.jsonl)";
-    grid.innerHTML = data.live.map(renderPredictionCard).join("");
+  if (data.vm.length) {
+    label.textContent = `คำทายที่ส่งจริงครั้งสุดท้ายจาก VM (${data.vm[0].date} รอบ${data.vm[0].session_th}) · ผลที่จำลองเองดูได้ในกล่องด้านบนและแท็บประวัติ (Dryrun)`;
+    grid.innerHTML = data.vm.map(renderPredictionCard).join("");
   } else if (data.dryrun.length) {
-    label.textContent = "ยังไม่มี Live Log — แสดงผลล่าสุดจาก Dryrun (outputs/logs/dryrun/predictions.jsonl)";
+    label.textContent = "แสดงผลที่จำลองล่าสุดจาก Dryrun (outputs/logs/dryrun/predictions.jsonl)";
     grid.innerHTML = data.dryrun.map(renderPredictionCard).join("");
   } else if (data.draft.length) {
     label.textContent = "แสดงผลล่าสุดจากร่างรอบเช้า (outputs/predictions/draft/)";
