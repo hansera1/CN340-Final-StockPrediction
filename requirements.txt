@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 # ติดตั้งเพื่อรันระบบทำนาย (scripts/05_predict_live.py) และ test ของระบบ
 # เวอร์ชันตรึงเท่ากับเครื่องที่ล็อกโมเดล: ไฟล์โมเดล (pickle ของ scikit-learn / numpy) ต้องเปิดด้วยเวอร์ชันเดียวกัน
 # งานทดลอง (torch, LightGBM, XGBoost, CatBoost, Optuna) อยู่ใน requirements-experiments.txt

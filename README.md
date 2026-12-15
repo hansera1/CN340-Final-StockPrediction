@@ -47,6 +47,7 @@
 
 - yfinance ไม่มีแท่งของวันที่ 2 ม.ค. 2024 ทั้งรายวันและ 60 นาที และวันนี้ยังไม่อยู่ใน `calendar.csv`
 - ข้อมูลหลัง 15 ธ.ค. 2026: สคริปต์ทำนายและหน้าเว็บดึงจาก yfinance เองตอนรัน (ต้องต่ออินเทอร์เน็ต) แล้วต่อท้ายไฟล์เดิม · ถ้าใช้ `--no-fetch` จะใช้แค่ข้อมูลในไฟล์
+- **รอบบ่ายต้องมีแท่ง 1 นาทีของวันนั้น** (ราคา ณ 12:35 และ feature ภาคเช้า) · ช่วงวันที่ replay ได้ดูตารางในหัวข้อ 8
 
 ## 4. ติดตั้ง
 
@@ -55,12 +56,17 @@
 ```bash
 git clone https://github.com/hansera1/CN340-Final-StockPrediction.git
 cd CN340-Final-StockPrediction
-python -m venv .venv
-# Windows:      .venv\Scripts\activate
-# Linux/macOS:  source .venv/bin/activate
+py -3.12 -m venv .venv               # Linux/macOS: python3.12 -m venv .venv
+# เปิดใช้ venv (เลือกตาม terminal)
+#   PowerShell:   .venv\Scripts\Activate.ps1
+#   Git Bash:     source .venv/Scripts/activate
+#   Linux/macOS:  source .venv/bin/activate
 pip install -r requirements.txt
 python -m pytest -q
 ```
+
+- ไฟล์ `requirements*.txt` ขึ้นต้นด้วย `# -*- coding: utf-8 -*-` เพื่อให้ pip บน Windows อ่านคอมเมนต์ภาษาไทยได้ · ถ้ายังเจอ `UnicodeDecodeError ... 'cp1252'` ให้รัน `export PYTHONUTF8=1` (Git Bash) หรือ `$env:PYTHONUTF8=1` (PowerShell) ก่อน `pip install`
+- ผลที่ควรได้บน Windows 11 (15 ธ.ค. 2026): `176 passed, 39 skipped` · test ที่ข้ามคือส่วนที่ต้องใช้ torch / matplotlib / ข้อมูล Settrade (ดูเหตุผลด้วย `python -m pytest -q -rs`)
 
 `requirements.txt` ตรึงเวอร์ชันเท่ากับเครื่องที่ล็อกโมเดล (numpy 2.3.5, pandas 2.3.3, scikit-learn 1.9.1) เพราะไฟล์โมเดลเป็น pickle ต้องเปิดด้วยเวอร์ชันเดียวกัน
 งานทดลองใน `experiments/` ใช้ `requirements-experiments.txt` (torch, LightGBM, XGBoost, CatBoost, Optuna, matplotlib) ควรติดตั้งใน venv แยก
@@ -127,6 +133,27 @@ python scripts/06_score_live.py --log outputs/logs/dryrun/predictions.jsonl
 ผลที่ควรได้เมื่อรันครบ 10 รอบ: ถูก 12/20 (เช้า 5/10 · บ่าย 7/10) · RMSE ราคา เช้า 3.755 · บ่าย 0.894 บาท
 เมื่อมีข้อมูล Settrade ชุดเดียวกับ VM ทุกค่าใน log ตรงกับที่ส่งจริง · เมื่อไม่มี Settrade ทิศทาง ราคา และคะแนนเท่าเดิม ต่างเฉพาะ P(ขึ้น) รอบเช้าไม่เกิน 0.0086
 วันอื่นตั้งแต่ 9 พ.ย. ถึง 15 ธ.ค. 2026 ใช้คำสั่งเดียวกัน เปลี่ยน `--date` และ `--now` (ต้องใส่ทั้งสองตัว ถ้าใส่แค่ `--now` สคริปต์จะทายให้วันนี้) แล้วเทียบกับ `results/live_vm/predictions_public.jsonl`
+
+ตัวอย่างวันอื่นที่เทียบกับคำทายของ VM ได้:
+
+```bash
+python scripts/05_predict_live.py morning   --date 2026-12-11 --now "2026-12-11 08:30" --no-fetch
+python scripts/05_predict_live.py afternoon --date 2026-12-11 --now "2026-12-11 12:35" --no-fetch
+```
+
+**วันที่ replay ได้ด้วยข้อมูลใน repo** (`--no-fetch`):
+
+| ช่วงวันที่ | ผล |
+|---|---|
+| 9 พ.ย. – 15 ธ.ค. 2026 | รันได้ทั้งสองรอบ และตรงกับคำทายที่ VM ส่งจริงใน `results/live_vm/` · **เหมาะที่สุดสำหรับตรวจงาน** |
+| 19 ต.ค. – 8 พ.ย. 2026 | รันได้ทั้งสองรอบ ข้อมูลครบ · 2–6 พ.ย. จะไม่ตรงกับ VM เพราะ VM ยังใช้โมเดลชุดซ้อม (หัวข้อ 5) |
+| ก่อน 19 ต.ค. 2026 | รอบเช้ารันได้ปกติ · รอบบ่ายรันได้แต่เข้าทางสำรอง เพราะไม่มีแท่ง 1 นาทีของวันนั้น (ใช้ราคาปิดแท่ง 60m ล่าสุดแทนราคา ณ 12:35 · คอลัมน์ `fallback` บอกเหตุผล) |
+| หลัง 15 ธ.ค. 2026 | ต้องเอา `--no-fetch` ออกให้สคริปต์ดึงข้อมูลจาก yfinance ก่อน · แท่ง 1 นาทีดึงย้อนหลังได้ประมาณ 8 วันทำการ วันที่เก่ากว่านั้นรอบบ่ายจะเข้าทางสำรอง |
+
+ข้อควรระวัง:
+
+- **วันก่อน 7 พ.ย. 2026 อยู่ในข้อมูลที่ใช้ฝึกโมเดล** (โมเดลฝึกด้วยข้อมูลถึง 6 พ.ย. · ดู [`outputs/models/MODELS.md`](outputs/models/MODELS.md)) replay ได้แต่ไม่ใช่การทดสอบนอกตัวอย่าง · ถ้าจะวัดความแม่นยำให้ใช้วันตั้งแต่ 9 พ.ย. 2026 ขึ้นไป
+- **`--date` ไม่ตรวจวันหยุด:** ถ้าใส่วันหยุดตลาด เช่น 16 ธ.ค. 2026 สคริปต์ยังทำนายให้ แต่ไม่มีผลจริงให้เทียบ ให้เลือกเฉพาะวันทำการตาม `data/external/calendar.csv`
 
 ## 9. ผลลัพธ์
 
@@ -220,7 +247,9 @@ HOST=0.0.0.0 PORT=8080 ./scripts/run_web.sh
 
 ข้อควรระวัง:
 
-- ปุ่ม **คำนวณคำทาย** ไม่เขียนทับ log ส่งจริง และไม่ส่งข้อความ Telegram
+- ปุ่ม **คำนวณคำทาย** ไม่เขียนทับ log ส่งจริง และไม่ส่งข้อความ Telegram · replay วันในอดีตแบบไม่ต่ออินเทอร์เน็ต ให้เอาติ๊ก "ดึงข้อมูล yfinance ล่าสุดก่อนทำนาย" ออก (เท่ากับ `--no-fetch`)
+- แท็บ **ความพร้อมระบบ** บนเครื่องที่ไม่ได้รันงานตอนเย็น (`00_collect_daily.py`): "ร่างรอบเช้า" เป็น FAIL และ "β ชั้น 2 รอบบ่าย" เป็น WARN ถือเป็นปกติ ไม่กระทบการทำนาย (รอบเช้าครั้งแรกของวันรันงานนี้ให้เอง · หัวข้อ 5)
+- ถ้า `.env` มี `NOTIFY_TELEGRAM_*` การทำนายสด (หัวข้อ 5) และ `00_collect_daily.py` จะส่งข้อความเข้ากลุ่ม Telegram
 - ปุ่มดึงข้อมูล Settrade จะ login ด้วยรหัสใน `.env` · รหัสเดียวกัน login พร้อมกันหลายเครื่องจะตัด session ของอีกเครื่อง (`Status[Kicked]` / `U-102`)
 - ถ้าเครื่องมีสำเนา log เต็มจาก VM ที่ `outputs/vm_final/outputs/logs/predictions.jsonl` (ไม่อยู่ใน repo) เว็บจะใช้ไฟล์นั้นแทนฉบับใน `results/live_vm/` · ผลเท่ากันทุกค่า
 

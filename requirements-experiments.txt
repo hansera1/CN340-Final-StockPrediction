@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 # งานทดลองใน experiments/ (ไม่จำเป็นสำหรับการทำนาย) — ติดตั้งใน venv แยก
 # pandas / numpy / scikit-learn ตรึงเท่ากับระบบทำนาย (requirements-live.txt) เพื่อให้เปิดไฟล์โมเดลเดิมได้
 -r requirements-live.txt
