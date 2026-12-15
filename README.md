@@ -10,8 +10,8 @@
 | ชื่อ | รหัสนักศึกษา | ชื่อใน git | GitHub |
 |---|---|---|---|
 | นายกิตติกานต์ เมธีกุลสุเมธ | 6710615037 | Kitthikan Metheekulsumet | [hansera1](https://github.com/hansera1) |
-| นายปณิธาน ตันตื้อ | 6710615144 | 6710615144 | [panifield](https://github.com/panifield) |
-| นายปัณณวิชญ์ สุทธิโมกข์ | 6710685030 | 6710685030 | [Gj-345](https://github.com/Gj-345) |
+| นายปณิธาน ตันตื้อ | 6710615144 | Panithan Tuntue | [panifield](https://github.com/panifield) |
+| นายปัณณวิชญ์ สุทธิโมกข์ | 6710685030 | Punnawich Sootthimoke | [Gj-345](https://github.com/Gj-345) |
 
 ## 1. โจทย์
 
