@@ -32,7 +32,7 @@ from forecast.data.settrade import ENV_KEYS, has_credentials  # noqa: E402
 from forecast.data.yfinance_src import fetch as yf_fetch  # noqa: E402
 from forecast.evaluation.metrics import summarize  # noqa: E402
 from forecast.labels.make_labels import labels_for  # noqa: E402
-from forecast.live.daily_check import is_trading_day, next_trading_day, prev_trading_day  # noqa: E402
+from forecast.live.daily_check import is_trading_day, market_holidays, next_trading_day, prev_trading_day  # noqa: E402
 from forecast.live.log_schema import append_log, read_logs  # noqa: E402
 from forecast.live.notify import KEYS as NOTIFY_KEYS  # noqa: E402
 from forecast.live.predict import predict_session  # noqa: E402
@@ -219,7 +219,13 @@ def _score_labels(sym: str, rules: dict) -> pd.DataFrame:
 def get_history(mode: str = "live", limit: int = 100) -> dict[str, Any]:
     """Return prediction history joined with actual outcomes and aggregate evaluation metrics."""
     rules = load_rules()
-    log_path = OUTPUT_DIR / "logs" / ("dryrun/predictions.jsonl" if mode == "dryrun" else "predictions.jsonl")
+    log_paths = {
+        "live": OUTPUT_DIR / "logs" / "predictions.jsonl",
+        "dryrun": OUTPUT_DIR / "logs" / "dryrun" / "predictions.jsonl",
+        # Local copy of the VM's live log (gitignored, pulled before the VM was shut down).
+        "vm": OUTPUT_DIR / "vm_final" / "outputs" / "logs" / "predictions.jsonl",
+    }
+    log_path = log_paths.get(mode, log_paths["live"])
     if not log_path.exists():
         return {"mode": mode, "total": 0, "scored": 0, "summary": [], "records": []}
 
@@ -229,6 +235,11 @@ def get_history(mode: str = "live", limit: int = 100) -> dict[str, Any]:
 
     logs = pd.DataFrame(raw_rows)
     logs = logs.sort_values("generated_at").drop_duplicates(["date", "symbol", "session"], keep="first")
+    # Drop predictions made on market holidays (e.g. the VM's older calendar.csv still ran on 7/10 Dec 2026).
+    holidays = {str(d.date()) for d in market_holidays()}
+    logs = logs[~logs["date"].isin(holidays)]
+    if logs.empty:
+        return {"mode": mode, "total": 0, "scored": 0, "summary": [], "records": []}
     logs["date_dt"] = pd.to_datetime(logs["date"]).dt.tz_localize(rules["timezone"])
     zq = pd.json_normalize(logs["z_quantiles"]).set_index(logs.index)
 

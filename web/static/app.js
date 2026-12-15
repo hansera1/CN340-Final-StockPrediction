@@ -374,6 +374,12 @@ function feeLabel(v) {
   return String(v).startsWith("0.0000") ? "ไม่คิด" : String(v).replace("0.1680%", "0.168%");
 }
 
+// Sharpe from a handful of trades is meaningless (afternoon S1 trades once). B2 holds every day, so keep it.
+function fewTrades(r) {
+  const n = Number(r["ครั้งที่ซื้อขาย"]);
+  return r["กลยุทธ์"] !== "B2" && Number.isFinite(n) && n > 0 && n < 10;
+}
+
 function renderFinancial() {
   const period = document.getElementById("fin-period").value;
   const fee = document.getElementById("fin-fee").value;
@@ -387,7 +393,7 @@ function renderFinancial() {
         <td>${fmtNum(r["ครั้งที่ซื้อขาย"], 0)}</td>
         <td>${fmtPct(r["อัตราชนะ"])}</td>
         <td>${fmtPct(r["XIRR"])}</td>
-        <td>${fmtNum(r["Sharpe"], 2)}</td>
+        <td>${fewTrades(r) ? `<span class="muted" title="ซื้อขายน้อยกว่า 10 ครั้ง ค่า Sharpe ไม่มีความหมาย">-</span>` : fmtNum(r["Sharpe"], 2)}</td>
         <td>${fmtPct(r["ผลตอบแทนสะสม"])}</td>
         <td>${fmtPct(r["max_drawdown"])}</td>
       </tr>`).join("");
@@ -437,7 +443,11 @@ async function loadBacktestSummary() {
           <thead><tr><th>รอบ</th><th>กลยุทธ์</th><th>ค่าธรรมเนียม</th><th>จำนวนรายการ</th><th>อัตราชนะ</th><th>XIRR</th><th>Sharpe</th><th>ผลตอบแทนสะสม</th><th>Max Drawdown</th></tr></thead>
           <tbody id="fin-body"></tbody>
         </table>
-      </div>`;
+      </div>
+      <p class="card-sub">หมายเหตุ: ลงเงินใหม่ทุกรอบแบบไม่ทบต้น ขาดทุนสะสมจึงเกิน 100% ได้ ·
+        ค่าธรรมเนียม 0.168% ต่อขา (ซื้อและขายรวม 0.336% ต่อครั้ง) ·
+        Sharpe หักอัตราดอกเบี้ยไร้ความเสี่ยง และแสดง "-" เมื่อซื้อขายน้อยกว่า 10 ครั้ง ·
+        B2 ซื้อหุ้นละ 1 ครั้งแล้วถือ ใช้เงินลงทุน 200,000 บาท</p>`;
   }
   if (!html) {
     html = `<div class="empty-state">ไม่พบไฟล์สรุป backtest ใน results/</div>`;

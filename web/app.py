@@ -71,7 +71,7 @@ def api_latest_predictions() -> dict:
 
 @app.get("/api/history")
 def api_history(
-    mode: str = Query(default="live", pattern="^(live|dryrun)$"),
+    mode: str = Query(default="live", pattern="^(live|dryrun|vm)$"),
     limit: int = Query(default=100, ge=1, le=500),
 ) -> dict:
     return get_history(mode=mode, limit=limit)
