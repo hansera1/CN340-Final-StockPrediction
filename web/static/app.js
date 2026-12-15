@@ -355,34 +355,99 @@ async function loadHistory() {
   `;
 }
 
+const STRATEGY_TH = {
+  S1: "ซื้อเมื่อโมเดลทายขึ้น",
+  S2: "ซื้อเมื่อทายขึ้น / ขายชอร์ตเมื่อทายไม่ขึ้น",
+  B1: "ซื้อทุกรอบ",
+  B2: "ซื้อแล้วถือ",
+  B3: "ถือเงินสด",
+};
+const SLOT_TH = {
+  morning_dir: "ทิศทางรอบเช้า",
+  afternoon_dir: "ทิศทางรอบบ่าย",
+  morning_price: "ราคารอบเช้า",
+  afternoon_price: "ราคารอบบ่าย",
+};
+let backtestData = null;
+
+function feeLabel(v) {
+  return String(v).startsWith("0.0000") ? "ไม่คิด" : String(v).replace("0.1680%", "0.168%");
+}
+
+function renderFinancial() {
+  const period = document.getElementById("fin-period").value;
+  const fee = document.getElementById("fin-fee").value;
+  const rows = backtestData.financial
+    .filter((r) => r["ช่วง"] === period && (fee === "all" || r["ค่าธรรมเนียม"] === fee))
+    .map((r) => `
+      <tr>
+        <td>${escapeHtml(r["รอบ"])}</td>
+        <td>${escapeHtml(STRATEGY_TH[r["กลยุทธ์"]] || r["กลยุทธ์"])} <span class="muted">(${escapeHtml(r["กลยุทธ์"])})</span></td>
+        <td>${escapeHtml(feeLabel(r["ค่าธรรมเนียม"]))}</td>
+        <td>${fmtNum(r["ครั้งที่ซื้อขาย"], 0)}</td>
+        <td>${fmtPct(r["อัตราชนะ"])}</td>
+        <td>${fmtPct(r["XIRR"])}</td>
+        <td>${fmtNum(r["Sharpe"], 2)}</td>
+        <td>${fmtPct(r["ผลตอบแทนสะสม"])}</td>
+        <td>${fmtPct(r["max_drawdown"])}</td>
+      </tr>`).join("");
+  document.getElementById("fin-body").innerHTML = rows ||
+    `<tr><td colspan="9" class="empty-state">ไม่มีแถวตามตัวกรอง</td></tr>`;
+}
+
 async function loadBacktestSummary() {
   const data = await apiGet("/api/backtest-summary");
+  backtestData = data;
   const box = document.getElementById("backtest-tables");
   let html = "";
-  if (data.financial.length) {
-    const rows = data.financial.map((r) => `
+  if (data.slots.length) {
+    const rows = data.slots.map((r) => `
       <tr>
-        <td>${escapeHtml(r.strategy || r.name || Object.values(r)[0])}</td>
-        <td>${fmtNum(r.n_trades ?? r.n, 0)}</td>
-        <td>${fmtPct(r.xirr)}</td>
-        <td>${fmtNum(r.sharpe, 2)}</td>
-        <td>${fmtPct(r.max_dd)}</td>
-      </tr>
-    `).join("");
+        <td>${escapeHtml(SLOT_TH[r["ช่อง"]] || r["ช่อง"])}</td>
+        <td>${escapeHtml(r["ตัวแทน"])}</td>
+        <td>${escapeHtml(r["ค่าตั้งต้น"])}</td>
+        <td>${r["แม่น_ตัวแทน"] == null ? "-" : `${fmtPct(r["แม่น_ตัวแทน"])} / ${fmtPct(r["แม่น_ค่าตั้งต้น"])}`}</td>
+        <td>${r["d_logloss"] != null
+          ? `log loss ${fmtNum(r["d_logloss"], 4)} [${fmtNum(r["lo"], 4)}, ${fmtNum(r["hi"], 4)}]`
+          : r["d_mae"] != null ? `MAE ${fmtNum(r["d_mae"], 3)} [${fmtNum(r["mae_lo"], 3)}, ${fmtNum(r["mae_hi"], 3)}] บาท` : "-"}</td>
+        <td>${r["ผ่าน"] === true ? "ผ่าน" : r["ผ่าน"] === false ? "ไม่ผ่าน" : "-"}</td>
+      </tr>`).join("");
     html += `
-      <h3 class="card-title mb-12">ผลจำลองการเงิน (results/financial/metrics.csv)</h3>
+      <h3 class="card-title mb-12">ตัดสินโมเดล 4 ช่อง (results/decision_4slots.csv)</h3>
+      <p class="card-sub mb-12">ตัวแทนแต่ละช่องเทียบกับโมเดลตั้งต้น · ผลต่างติดลบ = ตัวแทนดีกว่า (CI 99.7%) · ราคาใช้ MAE (บาท) แทน log loss</p>
       <div class="table-wrap mb-12">
         <table>
-          <thead><tr><th>กลยุทธ์</th><th>จำนวนรายการ</th><th>XIRR</th><th>Sharpe</th><th>Max Drawdown</th></tr></thead>
+          <thead><tr><th>ช่อง</th><th>ตัวแทน</th><th>ค่าตั้งต้น</th><th>ความแม่น ตัวแทน / ตั้งต้น</th><th>ผลต่าง [CI]</th><th>ผล</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
+      </div>`;
+  }
+  if (data.financial.length) {
+    const periods = [...new Set(data.financial.map((r) => r["ช่วง"]))];
+    const fees = [...new Set(data.financial.map((r) => r["ค่าธรรมเนียม"]))];
+    html += `
+      <h3 class="card-title mb-12">ผลจำลองการเงิน (results/financial/metrics.csv)</h3>
+      <p class="card-sub mb-12">ลงทุน 100,000 บาทต่อหุ้นต่อรอบ ไม่ทบต้น · ผลตอบแทนสะสม = กำไรขาดทุนรวม ÷ เงินลงทุน</p>
+      <div class="form-row mb-12">
+        <select id="fin-period">${periods.map((p) => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("")}</select>
+        <select id="fin-fee"><option value="all">ค่าธรรมเนียม: ทั้งสองแบบ</option>${fees.map((f) => `<option value="${escapeHtml(f)}">ค่าธรรมเนียม: ${escapeHtml(feeLabel(f))}</option>`).join("")}</select>
       </div>
-    `;
+      <div class="table-wrap mb-12">
+        <table>
+          <thead><tr><th>รอบ</th><th>กลยุทธ์</th><th>ค่าธรรมเนียม</th><th>จำนวนรายการ</th><th>อัตราชนะ</th><th>XIRR</th><th>Sharpe</th><th>ผลตอบแทนสะสม</th><th>Max Drawdown</th></tr></thead>
+          <tbody id="fin-body"></tbody>
+        </table>
+      </div>`;
   }
   if (!html) {
     html = `<div class="empty-state">ไม่พบไฟล์สรุป backtest ใน results/</div>`;
   }
   box.innerHTML = html;
+  if (data.financial.length) {
+    document.getElementById("fin-period").addEventListener("change", renderFinancial);
+    document.getElementById("fin-fee").addEventListener("change", renderFinancial);
+    renderFinancial();
+  }
 }
 
 document.getElementById("history-mode").addEventListener("change", loadHistory);

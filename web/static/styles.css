@@ -480,3 +480,7 @@ svg.price-chart {
 .mt-16 { margin-top: 16px; }
 .mb-12 { margin-bottom: 12px; }
 
+.muted {
+  color: var(--text-muted);
+  font-size: 12px;
+}
